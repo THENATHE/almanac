@@ -6,6 +6,7 @@ import com.thenathe.almanac.api.Storm;
 import com.thenathe.almanac.client.ClientConfig;
 import com.thenathe.almanac.internal.Services;
 import com.thenathe.almanac.internal.WeatherView;
+import com.thenathe.layeredclouds.FairClouds;
 import com.thenathe.layeredclouds.LayeredBuild;
 import com.thenathe.layeredclouds.LayeredBuilder;
 import com.thenathe.layeredclouds.LayeredField;
@@ -85,6 +86,10 @@ public final class LayeredSky {
     private static @Nullable Level builtLevel;
     private static long builtSeed;
     private static int builtLevels;
+    /** The fair-weather settings the last build was asked for: a change starts the next build at once, fading in. */
+    private static @Nullable FairClouds builtFair;
+    /** The sky changed in the same level while clouds were shown: the next build is made afresh and shown whole. */
+    private static boolean newSky;
     private static boolean drawThisFrame;
     private static LayeredDraw.@Nullable Frame frame;
     private static float inside;
@@ -123,7 +128,14 @@ public final class LayeredSky {
         long seed = seed(level);
         int levels = ClientConfig.get().cloudLevels;
         if (level != builtLevel || seed != builtSeed || levels != builtLevels) {
-            forget();
+            if (level == builtLevel && shown != null) {
+                // Another sky in the same level (the world's weather seed arriving after the first build, another
+                // number of levels): the clouds shown stay until the new sky's first build is in.
+                dropBuilds();
+                newSky = true;
+            } else {
+                forget();
+            }
             builtLevel = level;
             builtSeed = seed;
             builtLevels = levels;
@@ -150,10 +162,16 @@ public final class LayeredSky {
         LayeredBuild current = shown;
         double movedFromShown = current == null ? Double.MAX_VALUE : Math.hypot(cloudX - current.cameraX(), cloudZ - current.cameraZ());
         boolean jump = movedFromShown > JUMP_BLOCKS;
-        boolean due = gameTick - lastBuildTick >= BUILD_EVERY || gameTick < lastBuildTick || movedFromShown > MOVED_BLOCKS;
-        if (building == null && ready == null && (due || jump)) {
-            startBuild(level, seed, levels, cloudX, cloudZ, camera, reach, driftX, driftZ, jump || current == null);
+        FairClouds fair = ClientConfig.get().fairClouds();
+        boolean fairChanged = builtFair != null && !builtFair.sameSky(fair, levels);
+        // The game time can step back (a server running behind sends an earlier one every second): that only makes a
+        // build due, nothing shown is dropped.
+        boolean due = gameTick - lastBuildTick >= BUILD_EVERY || gameTick < lastBuildTick || movedFromShown > MOVED_BLOCKS || fairChanged;
+        if (building == null && ready == null && (due || jump || newSky)) {
+            builtFair = fair;
+            startBuild(level, seed, levels, fair, cloudX, cloudZ, camera, reach, driftX, driftZ, jump || current == null || newSky);
             lastBuildTick = gameTick;
+            newSky = false;
         }
         current = shown;
         if (current == null || gpu == null) {
@@ -241,8 +259,8 @@ public final class LayeredSky {
         return areas;
     }
 
-    private static void startBuild(ClientLevel level, long seed, int levels, double cloudX, double cloudZ, Vec3 camera, float reach,
-                                   double driftX, double driftZ, boolean afresh) {
+    private static void startBuild(ClientLevel level, long seed, int levels, FairClouds fair, double cloudX, double cloudZ, Vec3 camera,
+                                   float reach, double driftX, double driftZ, boolean afresh) {
         LayeredBuilder current = builder;
         ForkJoinPool pool = workers;
         if (current == null || pool == null) {
@@ -255,7 +273,7 @@ public final class LayeredSky {
             long started = System.nanoTime();
             LayeredWeather weather = weather(level, at, reach, driftX, driftZ);
             LayeredBuild build = current.build(new LayeredBuilder.Request(LayeredField.skySeed(seed), levels, weather, cloudX, cloudZ, reach,
-                number, afresh, false));
+                number, afresh, false, fair));
             lastBuildMillis = (System.nanoTime() - started) / 1.0e6;
             return build;
         }, pool);
@@ -303,8 +321,15 @@ public final class LayeredSky {
         }
     }
 
-    /** Drops every build (a new level, seed or levels); the next prepare builds afresh. */
+    /** Drops every build, the shown one too (a new level); the next prepare builds afresh. */
     private static void forget() {
+        dropBuilds();
+        shown = null;
+        newSky = false;
+    }
+
+    /** Drops the builds under way and waiting (their sky changed); the shown one stays until the next is in. */
+    private static void dropBuilds() {
         if (building != null) {
             building.cancel(false);
             building = null;
@@ -313,7 +338,6 @@ public final class LayeredSky {
             draw.dropPending();
         }
         ready = null;
-        shown = null;
         lastBuildTick = Long.MIN_VALUE;
         // A build still running would hand back chunks of the old sky as a change.
         builder = workers == null ? null : new LayeredBuilder(workers);

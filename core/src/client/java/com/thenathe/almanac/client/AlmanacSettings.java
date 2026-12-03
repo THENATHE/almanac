@@ -15,6 +15,7 @@ import com.thenathe.almanac.climate.RainShares;
 import com.thenathe.almanac.config.ServerConfig;
 import com.thenathe.almanac.network.SettingsPayloads;
 import com.thenathe.almanac.season.SubSeasonNames;
+import com.thenathe.layeredclouds.FairClouds;
 import com.thenathe.layeredclouds.LayeredLevels;
 import com.thenathe.layeredclouds.SharedCloudSettings;
 import java.util.Arrays;
@@ -24,7 +25,9 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -247,6 +250,7 @@ public final class AlmanacSettings {
                     .add(Setting.slider("cloud_levels", defaults.cloudLevels, 1, LayeredLevels.MOST_LEVELS, 1,
                             value -> Component.translatable("almanac.levels", value),
                             () -> client.cloudLevels, value -> client.cloudLevels = value));
+            fairCloudRows(page, client::fairClouds, client::setFairClouds);
             return;
         }
         List<String> kinds = owner.kinds();
@@ -258,6 +262,29 @@ public final class AlmanacSettings {
                         () -> Math.max(0, kinds.indexOf(owner.kind())), value -> owner.setKind(kinds.get(value))))
                 .add(Setting.slider("cloud_levels", LayeredLevels.MOST_LEVELS, 1, LayeredLevels.MOST_LEVELS, 1,
                         value -> Component.translatable("almanac.levels", value), owner::levels, owner::setLevels));
+        // A mod built before Layered Clouds 1.1.0 has no density or size settings to show.
+        if (owner.fairClouds() != null) {
+            fairCloudRows(page, owner::fairClouds, owner::setFairClouds);
+        }
+    }
+
+    /**
+     * The Layered clouds' density and size rows, read from and written to one set of {@link FairClouds}: Almanac's own,
+     * or those of the mod that draws the clouds.
+     */
+    private static void fairCloudRows(SettingsPage page, Supplier<FairClouds> fair, Consumer<FairClouds> setFair) {
+        FairClouds defaults = FairClouds.DEFAULTS;
+        IntFunction<Component> percent = value -> Component.translatable("almanac.percent", value);
+        page.add(Setting.slider("cloud_density", defaults.density(), FairClouds.LEAST_DENSITY, FairClouds.MOST_DENSITY, 5, percent,
+                        () -> fair.get().density(), value -> setFair.accept(fair.get().withDensity(value))))
+                .add(toggle("share_cloud_density", defaults.shareDensity(), () -> fair.get().shareDensity(),
+                        value -> setFair.accept(fair.get().withShareDensity(value))))
+                .add(Setting.slider("largest_clouds", defaults.largest(), FairClouds.LEAST_LARGEST, FairClouds.MOST_LARGEST, 10, percent,
+                        () -> fair.get().largest(), value -> setFair.accept(fair.get().withLargest(value))))
+                .add(Setting.slider("cloud_size_variation", defaults.variation(), 0, FairClouds.MOST_VARIATION, 5, percent,
+                        () -> fair.get().variation(), value -> setFair.accept(fair.get().withVariation(value))))
+                .add(Setting.slider("tall_clouds", defaults.tall(), 0, FairClouds.MOST_TALL, 5, percent,
+                        () -> fair.get().tall(), value -> setFair.accept(fair.get().withTall(value))));
     }
 
     private static void seasonRows(SettingsPage page, ServerConfig server, ServerConfig defaults) {

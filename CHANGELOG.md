@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.2.1+26.3 (2026-12-03)
+
+Only the client changes: nothing new on the server or in the network protocol, so a player with this version and a
+1.2.0 server (or the other way round) play together as before.
+
+- **The Layered clouds' density and sizes**. Five new settings on the "On this
+  computer" page, under Clouds:
+  - **Cloud density** (10 to 200 %, 100 % by default): how much of the sky the ordinary clouds cover.
+  - **Share density between levels** (on by default): on, the density is shared out over the levels shown (with four
+    levels each has a quarter); off, every level has all of it.
+  - **Largest clouds** (50 to 300 %, 200 % by default): how large the biggest clouds grow, against 1.2.0's largest.
+    Larger clouds also stand taller, and there are fewer of them, so the sky stays as cloudy as the density says.
+  - **Cloud size variation** (0 to 100 %, 60 % by default): from every cloud scaled alike to small puffs, middling
+    clouds and a few very large ones in the same sky.
+  - **Tall clouds** (0 to 80 %, 50 % by default): how much of the lowest level's cloud is tall clouds reaching up
+    through the levels (about 20 % in 1.2.0); the level's flat clouds and smaller heaps make way for them.
+
+  The defaults give each of four levels half its 1.2.0 cover, with larger, more varied and more often tall clouds.
+  Storms, their decks and the clouds they raise keep their own shapes and amounts. A change fades in over a second
+  rather than redrawing the sky at once. A settings file from 1.2.0 keeps all its values and takes these defaults.
+  With LiteLights installed (a version with the same settings), these rows show and change LiteLights' own, as the
+  Clouds and Cloud levels rows do; beside an older LiteLights they are left out.
+- Nests Layered Clouds 1.1.0, and needs at least that version of it.
+- **The Layered clouds no longer blink out when the sky changes.** Changing the Cloud levels, or the world's weather
+  arriving from the server just after the first clouds were drawn on joining, dropped every cloud until the next build
+  was ready (a second or two). The clouds shown now stay until the new ones are ready.
+
 ## 1.2.0+26.3 (2026-12-03, local)
 
 **Install it on the server and on every player's game, together.** The network protocol is now 6: a 1.1.x player

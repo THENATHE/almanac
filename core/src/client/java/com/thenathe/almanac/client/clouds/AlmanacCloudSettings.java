@@ -1,6 +1,7 @@
 package com.thenathe.almanac.client.clouds;
 
 import com.thenathe.almanac.client.ClientConfig;
+import com.thenathe.layeredclouds.FairClouds;
 import com.thenathe.layeredclouds.LayeredLevels;
 import com.thenathe.layeredclouds.SharedCloudSettings;
 import java.util.Arrays;
@@ -66,6 +67,18 @@ public final class AlmanacCloudSettings implements SharedCloudSettings.Holder {
     @Override
     public void setLevels(int levels) {
         ClientConfig.get().cloudLevels = Math.clamp(levels, 1, LayeredLevels.MOST_LEVELS);
+        ClientConfig.save();
+        SharedCloudSettings.changed();
+    }
+
+    @Override
+    public FairClouds fairClouds() {
+        return ClientConfig.get().fairClouds();
+    }
+
+    @Override
+    public void setFairClouds(FairClouds fairClouds) {
+        ClientConfig.get().setFairClouds(fairClouds);
         ClientConfig.save();
         SharedCloudSettings.changed();
     }

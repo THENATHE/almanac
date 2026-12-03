@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.thenathe.almanac.client.clouds.CloudStyle;
 import com.thenathe.almanac.client.settings.Accent;
 import com.thenathe.almanac.client.settings.SettingsStyle;
+import com.thenathe.layeredclouds.FairClouds;
 import org.junit.jupiter.api.Test;
 
 class ClientConfigTest {
@@ -37,6 +38,28 @@ class ClientConfigTest {
         assertFalse(grouped.colourBlending);
         assertEquals(CloudStyle.VANILLA, ClientConfig.fromJson("{\"clouds\": \"VANILLA\"}").clouds);
         assertEquals(CloudStyle.LAYERED, ClientConfig.fromJson("{\"clouds\": \"LAYERED\", \"cloudLevels\": 2}").clouds);
+    }
+
+    @Test
+    void aFileFrom120KeepsItsCloudsAndTakesTheDefaultDensityAndSizes() {
+        // Almanac 1.2.0 wrote the clouds and their levels, and nothing of their density or sizes.
+        ClientConfig read = ClientConfig.fromJson("{\"clouds\": \"LAYERED\", \"cloudLevels\": 2, \"colourBlending\": false}");
+        assertEquals(CloudStyle.LAYERED, read.clouds);
+        assertEquals(2, read.cloudLevels);
+        assertFalse(read.colourBlending);
+        assertEquals(FairClouds.DEFAULTS, read.fairClouds());
+    }
+
+    @Test
+    void theDensityAndSizesAreKeptInRangeAndSavedByName() {
+        ClientConfig wild = ClientConfig.fromJson("{\"cloudDensity\": 5000, \"largestClouds\": 1, \"cloudSizeVariation\": -4, \"tallClouds\": 99}");
+        assertEquals(new FairClouds(FairClouds.MOST_DENSITY, true, FairClouds.LEAST_LARGEST, 0, FairClouds.MOST_TALL), wild.fairClouds());
+        ClientConfig config = ClientConfig.fromJson("{}");
+        FairClouds chosen = new FairClouds(40, false, 250, 15, 65);
+        config.setFairClouds(chosen);
+        String saved = config.toJson();
+        assertTrue(saved.contains("\"cloudDensity\": 40") && saved.contains("\"shareCloudDensity\": false"), saved);
+        assertEquals(chosen, ClientConfig.fromJson(saved).fairClouds());
     }
 
     @Test
