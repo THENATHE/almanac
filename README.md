@@ -12,7 +12,8 @@ player's game:** a server running Almanac refuses players who don't have it.
 
 - **Seasons:** early, mid and late spring, summer, fall and winter. Each season lasts 24 in-game days by default, and you can change that.
 - **Regional weather:** storms are born, grow, drift with the wind and die away, so it rains or snows in one valley and not the next.
-  - A storm lasts from a few hours to two days of game time. Summer brings small, quick storms that often thunder; winter brings large, slow snowstorms.
+  - A storm lasts from about half a day to three and a half days of game time. Summer brings smaller, quicker storms that often thunder; winter brings large, slow snowstorms.
+  - The clouds gather where the weather is: banks of cloud over the storms and thin scattered clouds elsewhere, carried by the wind. They are Minecraft's own clouds, so your cloud setting still applies, and a setting turns them back into one even layer.
   - Each place is under rain or snow a quarter of the time (plain Minecraft rains about a sixth of the time; a server setting changes it), and thunder and lightning only come under a thunderstorm.
   - Everything the weather touches goes by the storm where it is: farmland, fire, fishing, cauldrons, lightning, mobs, bees and sleeping through a thunderstorm.
   - You can turn it off for one weather everywhere, as in plain Minecraft.
@@ -61,7 +62,7 @@ Server settings are saved in `config/almanac-server.json`. If you edit it by han
 
 - Fabric Seasons, Serene Seasons and Immersive Snow Reloaded do the same jobs as Almanac, so the game won't start with any of them installed alongside it.
 - Other mods that ask whether it's raining in the world as a whole hear "no" while regional weather runs, since it rains in some places and not others. Mods can ask Almanac about a place instead (see below).
-- Almanac doesn't draw storm clouds itself: the sky's clouds stay as in plain Minecraft, while the rain, the darkening and the fog follow the storm.
+- Almanac's clouds are Minecraft's own blocky clouds, grouped by the weather; it adds no new kind of cloud. A mod that draws its own clouds (such as LiteLights) draws them in their place.
 - **Snow! Real Magic:** at its default settings there's no seasonal snow. Set `debug.forceVanillaIceSnowLogic: true` in `config/snowrealmagic-common.yaml` to get it back.
 - Swamp grass keeps the swamp's own colours all year.
 - Overworld only.

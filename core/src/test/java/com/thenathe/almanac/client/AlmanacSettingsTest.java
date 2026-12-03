@@ -60,7 +60,7 @@ class AlmanacSettingsTest {
             settings.add(rowKey(setting.name()));
         }
         assertEquals(settings, onServerPages);
-        assertEquals(Set.of("colour_blending", "redraw_sections_per_tick"), keys(all.subList(4, all.size())));
+        assertEquals(Set.of("colour_blending", "redraw_sections_per_tick", "cloud_style", "cloud_levels"), keys(all.subList(4, all.size())));
     }
 
     @Test

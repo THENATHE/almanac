@@ -6,6 +6,8 @@
     "mixins": [
         "AtmosphericFogEnvironmentMixin",
         "BiomeColorsMixin",
+        "CloudRendererMixin",
+        "FogRendererMixin",
         "ClientLevelMixin",
         "LevelRainMixin"
     ],

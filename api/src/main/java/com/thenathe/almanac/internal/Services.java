@@ -53,6 +53,7 @@ public final class Services {
     private static volatile Seasons seasons = BEFORE_ALMANAC_STARTS;
     private static volatile @Nullable Snow snow;
     private static volatile @Nullable Weather weather;
+    private static volatile @Nullable Clouds clouds;
 
     private Services() {
     }
@@ -82,6 +83,16 @@ public final class Services {
     /** Whether the weather module has started, for answers asked before Almanac has. */
     public static boolean hasWeather() {
         return weather != null;
+    }
+
+    /** The client's clouds, or null on a dedicated server and before the client has started. */
+    public static @Nullable Clouds clouds() {
+        return clouds;
+    }
+
+    /** Called by core's client half as it starts. */
+    public static void installClouds(Clouds provided) {
+        clouds = Objects.requireNonNull(provided);
     }
 
     /** Called by core, first thing as Almanac starts. */

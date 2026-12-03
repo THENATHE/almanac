@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.thenathe.almanac.client.clouds.CloudStyle;
 import com.thenathe.almanac.client.settings.Accent;
 import com.thenathe.almanac.client.settings.SettingsStyle;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,19 @@ class ClientConfigTest {
     void valuesAreKeptInRange() {
         assertEquals(ClientConfig.MIN_REDRAW_SECTIONS, ClientConfig.fromJson("{\"redrawSectionsPerTick\": 0}").redrawSectionsPerTick);
         assertEquals(ClientConfig.MAX_REDRAW_SECTIONS, ClientConfig.fromJson("{\"redrawSectionsPerTick\": 99999}").redrawSectionsPerTick);
+        assertEquals(1, ClientConfig.fromJson("{\"cloudLevels\": 0}").cloudLevels);
+        assertEquals(4, ClientConfig.fromJson("{\"cloudLevels\": 9}").cloudLevels);
+    }
+
+    @Test
+    void aFileFromBeforeLayeredKeepsItsCloudsAndGetsFourLevels() {
+        // Almanac 1.1.x wrote clouds as VANILLA or GROUPED and had no levels.
+        ClientConfig grouped = ClientConfig.fromJson("{\"clouds\": \"GROUPED\", \"colourBlending\": false}");
+        assertEquals(CloudStyle.GROUPED, grouped.clouds);
+        assertEquals(4, grouped.cloudLevels);
+        assertFalse(grouped.colourBlending);
+        assertEquals(CloudStyle.VANILLA, ClientConfig.fromJson("{\"clouds\": \"VANILLA\"}").clouds);
+        assertEquals(CloudStyle.LAYERED, ClientConfig.fromJson("{\"clouds\": \"LAYERED\", \"cloudLevels\": 2}").clouds);
     }
 
     @Test

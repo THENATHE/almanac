@@ -2,6 +2,8 @@ package com.thenathe.almanac.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.thenathe.almanac.Almanac;
+import com.thenathe.almanac.client.clouds.AlmanacCloudSettings;
+import com.thenathe.almanac.client.clouds.ClientClouds;
 import com.thenathe.almanac.client.colour.ClientColours;
 import com.thenathe.almanac.client.colour.PaletteReloader;
 import com.thenathe.almanac.climate.ClimateHooks;
@@ -94,7 +96,11 @@ public final class AlmanacClient implements ClientModInitializer {
                         client.getCameraEntity().getZ());
             }
             ClientRain.tick(client);
+            ClientClouds.tick(client);
         });
+        Services.installClouds(ClientClouds::around);
+        AlmanacCloudSettings.register();
+        com.thenathe.layeredclouds.SharedCloudSettings.addListener(AlmanacSettings::cloudSettingsChanged);
     }
 
     private static void registerClimateMap() {

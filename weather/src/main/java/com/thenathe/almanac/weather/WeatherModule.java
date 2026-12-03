@@ -60,7 +60,7 @@ public final class WeatherModule implements AlmanacModule, Weather {
 
     @Override
     public int mathsVersion() {
-        return StormMathsV2.VERSION;
+        return StormMathsV3.VERSION;
     }
 
     @Override

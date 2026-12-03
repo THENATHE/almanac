@@ -96,8 +96,12 @@ final class StormShape {
     }
 
     boolean thundersOn(double x, double z, double tick) {
-        return storm.thunder() && storm.fullGrown(tick)
-                && distanceSquared(x, z, tick) <= Storm.THUNDER_CORE * Storm.THUNDER_CORE;
+        double size = size(tick);
+        if (!storm.thunder() || size <= 0.0 || size < storm.thunderFrom()) {
+            return false;
+        }
+        double core = Storm.THUNDER_CORE * size;
+        return distanceSquared(x, z, tick) <= core * core;
     }
 
     boolean covers(double x, double z, double tick) {
@@ -143,7 +147,7 @@ final class StormShape {
         double b = -2.0 * (alongStart * alongPace / majorSquared + acrossStart * acrossPace / minorSquared);
         double c = alongStart * alongStart / majorSquared + acrossStart * acrossStart / minorSquared;
         double life = storm.lifeTicks();
-        double grown = Storm.GROWTH * life;
+        double grown = storm.growth() * life;
         double core = thunder ? Storm.THUNDER_CORE : Storm.RAIN_CORE;
         double coreSquared = core * core;
         // The nearest the column comes to the centre, whatever the size: if that's outside the core, it never rains.
@@ -152,14 +156,17 @@ final class StormShape {
             return List.of();
         }
         List<Spans.Span> found = new ArrayList<>(2);
-        if (thunder) {
-            atMostZero(a, b, c - coreSquared, Math.max(lo, grown), Math.min(hi, life - grown), found);
-        } else {
-            // Growing, size t / grown; full grown, size 1; shrinking, size (life - t) / grown.
-            double k = coreSquared / (grown * grown);
-            atMostZero(a - k, b, c, lo, Math.min(hi, grown), found);
-            atMostZero(a, b, c - coreSquared, Math.max(lo, grown), Math.min(hi, life - grown), found);
-            atMostZero(a - k, b + 2.0 * life * k, c - k * life * life, Math.max(lo, life - grown), hi, found);
+        // Growing, size t / grown; full grown, size 1; shrinking, size (life - t) / grown. Rain falls at any size;
+        // thunder only from thunderFrom of full grown (1 before version 3: full grown only).
+        double soundsFrom = thunder ? Math.min(1.0, storm.thunderFrom()) * grown : 0.0;
+        double k = coreSquared / (grown * grown);
+        if (soundsFrom < grown) {
+            atMostZero(a - k, b, c, Math.max(lo, soundsFrom), Math.min(hi, grown), found);
+        }
+        atMostZero(a, b, c - coreSquared, Math.max(lo, grown), Math.min(hi, life - grown), found);
+        if (soundsFrom < grown) {
+            atMostZero(a - k, b + 2.0 * life * k, c - k * life * life, Math.max(lo, life - grown),
+                    Math.min(hi, life - soundsFrom), found);
         }
         if (found.isEmpty()) {
             return List.of();

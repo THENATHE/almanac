@@ -17,7 +17,7 @@ final class Worlds {
 
     /** Regional weather from tick 0 on the current maths, held in one sub-season, with every share at 100. */
     static WeatherRecord heldIn(SubSeason subSeason) {
-        return heldIn(subSeason, StormMathsV2.VERSION, StormMathsV2.DEFAULT_RAIN_SHARE);
+        return heldIn(subSeason, StormMathsV3.VERSION, StormMathsV3.DEFAULT_RAIN_SHARE);
     }
 
     /** The same on one version of the maths, under rain {@code rainShare} percent of the time (0: not recorded). */
@@ -28,7 +28,7 @@ final class Worlds {
 
     /** Regional weather from tick 0 on the current maths going round the year, {@code days} days to a sub-season. */
     static WeatherRecord year(int days, int years) {
-        return year(days, years, StormMathsV2.VERSION, StormMathsV2.DEFAULT_RAIN_SHARE);
+        return year(days, years, StormMathsV3.VERSION, StormMathsV3.DEFAULT_RAIN_SHARE);
     }
 
     /** The same on one version of the maths. */

@@ -3,6 +3,8 @@ package com.thenathe.almanac.client;
 import com.google.gson.JsonObject;
 import com.thenathe.almanac.api.Climate;
 import com.thenathe.almanac.api.SubSeason;
+import com.thenathe.almanac.client.clouds.AlmanacCloudSettings;
+import com.thenathe.almanac.client.clouds.CloudStyle;
 import com.thenathe.almanac.client.settings.Accent;
 import com.thenathe.almanac.client.settings.KitSettingsScreen;
 import com.thenathe.almanac.client.settings.LookPreferences;
@@ -13,6 +15,8 @@ import com.thenathe.almanac.climate.RainShares;
 import com.thenathe.almanac.config.ServerConfig;
 import com.thenathe.almanac.network.SettingsPayloads;
 import com.thenathe.almanac.season.SubSeasonNames;
+import com.thenathe.layeredclouds.LayeredLevels;
+import com.thenathe.layeredclouds.SharedCloudSettings;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
@@ -94,6 +98,16 @@ public final class AlmanacSettings {
         made[0] = new OpenScreen(screen, source, original, shown);
         open = made[0];
         return screen;
+    }
+
+    /** The shared cloud settings changed, on either mod's screen: an open screen shows the new values. */
+    static void cloudSettingsChanged() {
+        Minecraft.getInstance().execute(() -> {
+            OpenScreen view = open;
+            if (view != null) {
+                view.screen().refresh();
+            }
+        });
     }
 
     /**
@@ -194,8 +208,9 @@ public final class AlmanacSettings {
                         ClientConfig.MIN_REDRAW_SECTIONS, ClientConfig.MAX_REDRAW_SECTIONS, 1,
                         value -> Component.translatable("almanac.sections", value),
                         () -> client.redrawSectionsPerTick, value -> client.redrawSectionsPerTick = value))
-                .note("palette")
-                .caption("look")
+                .note("palette");
+        cloudRows(thisClient, client, clientDefaults);
+        thisClient.caption("look")
                 .note("look");
 
         SettingsPage help = new SettingsPage(Component.translatable("almanac.page.help"))
@@ -213,6 +228,36 @@ public final class AlmanacSettings {
                 .note("credits");
 
         return List.of(seasons, climate, snow, weather, thisClient, help);
+    }
+
+    /**
+     * The clouds: Almanac's own choice while Almanac draws them; with LiteLights installed (and new enough to share
+     * them), LiteLights draws every kind, and the rows show and change LiteLights' settings, Almanac's own choice kept
+     * as it is for when LiteLights is removed.
+     */
+    private static void cloudRows(SettingsPage page, ClientConfig client, ClientConfig defaults) {
+        SharedCloudSettings.Holder owner = SharedCloudSettings.owner();
+        page.caption("clouds");
+        if (owner == null || AlmanacCloudSettings.almanacDraws()) {
+            page.add(Setting.choice("cloud_style", defaults.clouds.ordinal(),
+                            Arrays.stream(CloudStyle.values())
+                                    .map(style -> (Component) Component.translatable("almanac.cloud_style." + style.name()
+                                            .toLowerCase(java.util.Locale.ROOT))).toList(),
+                            () -> client.clouds.ordinal(), value -> client.clouds = CloudStyle.values()[value]))
+                    .add(Setting.slider("cloud_levels", defaults.cloudLevels, 1, LayeredLevels.MOST_LEVELS, 1,
+                            value -> Component.translatable("almanac.levels", value),
+                            () -> client.cloudLevels, value -> client.cloudLevels = value));
+            return;
+        }
+        List<String> kinds = owner.kinds();
+        int fancy = Math.max(0, kinds.indexOf(SharedCloudSettings.FANCY));
+        page.note("clouds_drawn_by_other")
+                .add(Setting.choice("cloud_style", fancy,
+                        kinds.stream().map(kind -> (Component) Component.translatableWithFallback("layered_clouds.kind." + kind, kind))
+                                .toList(),
+                        () -> Math.max(0, kinds.indexOf(owner.kind())), value -> owner.setKind(kinds.get(value))))
+                .add(Setting.slider("cloud_levels", LayeredLevels.MOST_LEVELS, 1, LayeredLevels.MOST_LEVELS, 1,
+                        value -> Component.translatable("almanac.levels", value), owner::levels, owner::setLevels));
     }
 
     private static void seasonRows(SettingsPage page, ServerConfig server, ServerConfig defaults) {

@@ -57,11 +57,14 @@ interface StormMaths {
         if (version == StormMathsV2.VERSION) {
             return StormMathsV2.INSTANCE;
         }
+        if (version == StormMathsV3.VERSION) {
+            return StormMathsV3.INSTANCE;
+        }
         throw new IllegalArgumentException("no storm maths version " + version);
     }
 
     /** Whether this Almanac has the storm maths a record names. */
     static boolean known(int version) {
-        return version == StormMathsV1.VERSION || version == StormMathsV2.VERSION;
+        return version >= StormMathsV1.VERSION && version <= StormMathsV3.VERSION;
     }
 }

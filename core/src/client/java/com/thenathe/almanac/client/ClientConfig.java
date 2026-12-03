@@ -3,10 +3,12 @@ package com.thenathe.almanac.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.thenathe.almanac.client.clouds.CloudStyle;
 import com.thenathe.almanac.client.settings.Accent;
 import com.thenathe.almanac.client.settings.SettingsStyle;
 import com.thenathe.almanac.config.ServerConfig;
 import com.thenathe.almanac.config.SettingsFile;
+import com.thenathe.layeredclouds.LayeredLevels;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -38,6 +40,16 @@ public final class ClientConfig {
     public boolean colourBlending = true;
     /** Sections with grass or leaves redrawn per tick after a colour change. */
     public int redrawSectionsPerTick = 24;
+
+    /**
+     * How Almanac draws the clouds (from 1.2.0): vanilla's one even layer, vanilla's layer grouped where the weather is
+     * (banks over the storms, thin scattered cloud elsewhere, carried by the wind), or the Layered clouds. Only while
+     * Almanac draws the clouds: with LiteLights installed, LiteLights draws every kind and its own settings decide,
+     * and this choice is kept as it is for when LiteLights is removed.
+     */
+    public CloudStyle clouds = CloudStyle.GROUPED;
+    /** How many levels of sky the Layered clouds show, 1 to 4 (from 1.2.0). */
+    public int cloudLevels = 4;
 
     public static ClientConfig get() {
         if (current == null) {
@@ -81,7 +93,11 @@ public final class ClientConfig {
         if (accent == null) {
             accent = defaults.accent;
         }
+        if (clouds == null) {
+            clouds = defaults.clouds;
+        }
         redrawSectionsPerTick = Math.clamp(redrawSectionsPerTick, MIN_REDRAW_SECTIONS, MAX_REDRAW_SECTIONS);
+        cloudLevels = Math.clamp(cloudLevels, 1, LayeredLevels.MOST_LEVELS);
         version = defaults.version;
         _credits = ServerConfig.CREDITS;
         return this;

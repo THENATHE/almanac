@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.2.0+26.3 (2026-12-03, local)
+
+**Install it on the server and on every player's game, together.** The network protocol is now 6: a 1.1.x player
+can't join a 1.2.0 server, nor a 1.2.0 player a 1.1.x server; they are refused with the usual message naming the
+Almanac to install.
+
+
+- **Almanac's own clouds.** With regional weather, Minecraft's clouds now gather where the weather is: a bank of
+  cloud over each storm in the storm's own lobed outline, nearly solid in its heart and ragged at its edge, thin scattered clumps of fair-weather cloud
+  elsewhere, thickening towards a storm, all carried by the wind. They are vanilla's clouds, drawn by vanilla's
+  renderer: your cloud setting (off, fast or fancy), cloud height and range still apply, and they darken under a storm
+  as before. A new setting on the "On this computer" page, "Clouds" (`clouds`: "Grouped by the weather", the default,
+  or "Vanilla", the one even layer), chooses. Whatever another mod does to Minecraft's clouds (LiteLights' Fancy
+  clouds, its light and fog) applies to the grouped ones too; when a mod draws its own clouds in place of Minecraft's
+  (LiteLights' Dynamic clouds), Almanac's step aside and do no work. The cells are worked out on Almanac's weather
+  thread.
+- **Layered clouds**. A third choice for "Clouds": up to four levels of sky (the setting "Cloud
+  levels", four by default) of cloud boxes in vanilla's Fancy style, tall clouds reaching up through the levels as one
+  shape, and a storm deck where each of Almanac's storms is, in its lobed outline at its size now, with tall dark
+  bodies over a thunderstorm from when it thunders. They drift with the wind like the grouped clouds, take vanilla's
+  cloud colour through the day and the weather, fade into vanilla's cloud fog, and inside a cloud the view closes into
+  a veil in the cloud's colour. They are built about once a second on two low-priority threads and drawn in vanilla's
+  cloud pass; with Improved Transparency on, the grouped clouds are drawn instead. With regional weather off, vanilla's
+  rain closes a deck over the whole sky. They come from Layered Clouds, a small library by the same author that
+  LiteLights draws its Layered clouds from too, included in Almanac's jar.
+- **One set of cloud settings with LiteLights.** A LiteLights new enough to share its cloud settings (through Layered
+  Clouds) draws the clouds whenever it is installed, and Almanac's "Clouds" setting then shows and changes
+  LiteLights' own choice (Off, Vanilla, Layered, Volumetric, and its levels); a change on either mod's screen shows on
+  the other's. Almanac's own choice is kept as it was for when LiteLights is removed. An older LiteLights (1.1.9 and
+  before) draws its own clouds as now, and Almanac's step aside as in 1.1.x, its setting unchanged.
+- **Fewer, longer wet spells, and storms that arrive formed**. Storms
+  are 1.7 times as wide as 1.0.0's and live 1.6 times as long, so far fewer are born, and each grows over its own
+  share of its life (0.36, 0.42 in winter, where every storm grew over 0.29). Every place is still under rain 25 % of
+  the time, but a place now sees about 39 wet spells in a 96-day year, against about 40 in 1.0.0 and 52 in 1.1.x,
+  each about 1.6 times as long as 1.0.0's; and 59 % of storms keep both edges moving their way as they grow and shrink
+  (51 % in 1.0.0, 28 % in 1.1.x), so storms arrive and pass rather than swell in place. A storm lives from about half
+  a day to three and a half days of game time.
+- **More thunder**. As many storms are thunderstorms as before (about half over the year;
+  summer's most, winter's fewest), but a thunderstorm now thunders from when it is half grown, and on its way out until
+  it has shrunk back to half, in the heart of the storm as it is at that moment, where before it thundered only while
+  full grown. A place is under thunder about 4 % of the time (1.1.x about 2.3 %), in about 12 thunder spells a 96-day
+  year, each longer. Lightning, mobs in a thunderstorm's darkness and everything else that goes by thunder at a place
+  follow.
+- **Existing worlds keep everything.** The new storms take over from the moment a world first opens on this version,
+  as in 1.1.0; the weather and snow before that moment are what 1.1.x had, and the storms in the sky then live their
+  lives out. Players need this version too (protocol 6).
+- **For other mods:** `Storm` gains `growth`, the part of its life a storm takes to grow and to shrink; the old
+  constructor stays, with `Storm.GROWTH` (0.29), the share of every storm before this version and of storms placed by
+  `/weather`; `thunderFrom`, how far grown a thunderstorm must be to thunder (1, full grown, before); and `lobes`,
+  `lobeDistance` and `inOutline`, the storm's cloud outline as a few overlapping lobes over the rain. New:
+  `AlmanacApi.cloudCells`, Almanac's cloud cells around a place (their kind and shade), so a mod that draws clouds
+  itself can draw them where Almanac's are. Nothing was removed.
+- **Upgrading.** Replace the jar on the server and on every player's game. The settings files keep every value; a
+  client file from 1.1.x keeps its Clouds choice and gains Cloud levels at four.
+- **Known issues.**
+  - The fog inside Almanac's own Layered clouds is only lightly checked, and is thinner than intended near a deck's
+    edge.
+  - Layered in Almanac was not tested with Improved Transparency (the grouped clouds should draw there instead) or at
+    one to three Cloud levels.
+  - Not tested either: the clouds' cost against vanilla's Fancy clouds in frame time; sunset and night colours of the
+    Layered clouds; the settings screen's Clouds row by hand; Fast clouds; another cloud range; Vulkan; a start beside
+    LiteLights 1.1.9 (an older LiteLights should draw its own clouds as before, with Almanac's stepping aside); an
+    upgrade of a saved 1.1.1 world in game (covered by unit tests against 1.1.1's classes, and run in game for 1.0.0
+    to 1.1.0 by the same mechanism).
+
 ## 1.1.1+26.3 (2026-11-25, local)
 
 - **Far terrain shows the snow storms laid on land nobody is near.** LiteLights draws Almanac's snow on its far land;

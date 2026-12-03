@@ -2,6 +2,7 @@ package com.thenathe.almanac.api;
 
 import com.thenathe.almanac.internal.BiomeClimate;
 import com.thenathe.almanac.internal.ClimateNow;
+import com.thenathe.almanac.internal.Clouds;
 import com.thenathe.almanac.internal.Services;
 import com.thenathe.almanac.internal.SnowReading;
 import com.thenathe.almanac.internal.WeatherView;
@@ -326,6 +327,22 @@ public final class AlmanacApi {
     public static OptionalDouble weatherTick(Level level, float partialTick) {
         WeatherView view = regionalWeather(level) ? Services.weather().view(level) : null;
         return view == null ? OptionalDouble.empty() : OptionalDouble.of(view.weatherTick(level.getGameTime() + partialTick));
+    }
+
+    /**
+     * Almanac's clouds within {@code radius} cells of a block position (since 1.2.0), on a client: the cells of a
+     * vanilla-sized cloud grid that have cloud, of which kind and how dark, the way Almanac's own clouds draw them (a
+     * deck over each storm, frayed at its edge, thin fair-weather clumps elsewhere, carried by the wind). For a mod that
+     * draws clouds itself and wants them where Almanac's are. Worked out when asked, from the storms near the place:
+     * about a microsecond a cell, so ask from a background thread for a large square, every second or so. Safe from any
+     * thread. Empty on a server, without regional weather, and outside the overworld. {@code radius} is at most 512.
+     *
+     * @since 1.2.0
+     */
+    public static Optional<CloudCells> cloudCells(Level level, double x, double z, int radius) {
+        Clouds clouds = Services.clouds();
+        return clouds == null || !regionalWeather(level) ? Optional.empty()
+                : Optional.ofNullable(clouds.around(level, x, z, Math.clamp(radius, 0, 512)));
     }
 
     /**

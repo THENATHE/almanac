@@ -112,6 +112,51 @@ class SwitchOverTest {
         assertEquals(FINGERPRINT_1_0_0, upgraded, "1.1.0 answers as 1.0.0 did");
     }
 
+    /** The tick a world from 1.1.x is opened by 1.2.0. */
+    private static final long UPGRADE_TO_3 = 140 * DAY + 3_210;
+
+    /**
+     * What Almanac 1.1.1 ({@code ad01792}) answered for {@link #record11}, worked out by {@link #fingerprint} run
+     * against 1.1.1's own classes.
+     */
+    private static final long FINGERPRINT_1_1_1 = -4_161_865_664_714_063_215L;
+
+    /**
+     * A 1.1.x record: version 1's eras from 1.0.0, then version 2's from the upgrade to 1.1.0, one of them at a time
+     * under rain of 35 %, with an operator's storm on each side of that upgrade.
+     */
+    static WeatherRecord record11() {
+        List<WeatherRecord.Era> eras = new ArrayList<>();
+        for (int step = 0; step * 8 * DAY < UPGRADE_TO_3; step++) {
+            long start = step * 8 * DAY;
+            boolean second = start >= UPGRADE;
+            eras.add(new WeatherRecord.Era(start, SubSeason.byIndex(step), second ? 2 : 1, 100, 70, 100,
+                    second ? (step % 3 == 0 ? 35 : 25) : 0));
+        }
+        eras.add(new WeatherRecord.Era(UPGRADE, eras.get((int) (UPGRADE / (8 * DAY))).subSeason(), 2, 100, 70, 100, 25));
+        eras.sort((first, second) -> Long.compare(first.start(), second.start()));
+        List<WeatherRecord.Event> events = List.of(
+                new WeatherRecord.Event(WeatherRecord.EventKind.STORM, 31 * DAY, 31 * DAY + 12_000, 500.0, -800.0, 0.0),
+                new WeatherRecord.Event(WeatherRecord.EventKind.THUNDERSTORM, 120 * DAY, 120 * DAY + 9_000, -2_000.0,
+                        700.0, 0.0));
+        List<WeatherRecord.Freeze> freezes = List.of(new WeatherRecord.Freeze(70 * DAY, 70 * DAY + 9_000));
+        return new WeatherRecord(Worlds.SEED, eras, events, freezes);
+    }
+
+    @Test
+    void theWeatherBeforeTheUpgradeTo120IsWhat111Answered() {
+        WeatherRecord old = record11();
+        List<WeatherRecord.Era> eras = new ArrayList<>(old.eras());
+        WeatherRecord.Era last = eras.getLast();
+        eras.add(new WeatherRecord.Era(UPGRADE_TO_3, last.subSeason(), StormMathsV3.VERSION, last.hotShare(),
+                last.temperateShare(), last.coldShare(), StormMathsV3.DEFAULT_RAIN_SHARE));
+        WeatherRecord upgraded = new WeatherRecord(old.seed(), eras, old.events(), old.freezes());
+        long fingerprint = fingerprint(Worlds.field(upgraded), UPGRADE_TO_3);
+        System.out.printf("fingerprint of the weather before the upgrade to 1.2.0: %d%n", fingerprint);
+        assertEquals(fingerprint(Worlds.field(old), UPGRADE_TO_3), fingerprint, "the new era changes nothing before it");
+        assertEquals(FINGERPRINT_1_1_1, fingerprint, "1.2.0 answers as 1.1.1 did");
+    }
+
     @Test
     void theStormsInTheSkyAtTheUpgradeLiveTheirLivesOut() {
         WeatherField old = Worlds.field(oldRecord());

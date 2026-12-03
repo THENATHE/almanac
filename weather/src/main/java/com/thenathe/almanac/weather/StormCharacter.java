@@ -21,9 +21,18 @@ import com.thenathe.almanac.api.Storm;
  * @param minSpeed           the slowest drift, in blocks a tick, before the wind's own strength
  * @param maxSpeed           the fastest drift
  * @param thunderShareOfRain the share of the time under rain that is also under thunder
+ * @param growth             the part of its life each storm takes to grow, and again to shrink
+ * @param thunderFrom        how far grown a thunderstorm must be to thunder, as a part of full grown
  */
 record StormCharacter(String name, double minRadius, double maxRadius, double maxStretch, int minLife, int maxLife,
-                      double minSpeed, double maxSpeed, double thunderShareOfRain) {
+                      double minSpeed, double maxSpeed, double thunderShareOfRain, double growth, double thunderFrom) {
+    /** A season's storms that grow over {@link Storm#GROWTH} of their life, as on versions 1 and 2. */
+    StormCharacter(String name, double minRadius, double maxRadius, double maxStretch, int minLife, int maxLife,
+                   double minSpeed, double maxSpeed, double thunderShareOfRain) {
+        this(name, minRadius, maxRadius, maxStretch, minLife, maxLife, minSpeed, maxSpeed, thunderShareOfRain,
+                Storm.GROWTH, 1.0);
+    }
+
     /**
      * Vanilla 26.3 rains for 12,000 to 24,000 ticks and stays clear for 12,000 to 180,000 ({@code RAIN_DURATION},
      * {@code RAIN_DELAY}): 18,000 in every 114,000 on average.
@@ -45,6 +54,18 @@ record StormCharacter(String name, double minRadius, double maxRadius, double ma
         return travel + maxRadius * Math.sqrt(maxStretch) + 16.0;
     }
 
+    /**
+     * How much longer, in area-time, a thunderstorm thunders than one that thunders only while full grown: thunder in
+     * the inner half of its size at the moment, from {@link #thunderFrom} of full grown as it grows and until it has
+     * shrunk back below it. 1 where {@link #thunderFrom} is 1. The thunderstorm share is solved for full-grown thunder,
+     * so this is how much more thunder there is.
+     */
+    double thunderStretch() {
+        double full = 1.0 - 2.0 * growth;
+        double from = Math.min(1.0, thunderFrom);
+        return (full + 2.0 * growth * (1.0 - from * from * from) / 3.0) / full;
+    }
+
     /** The mean of the radius squared, for a radius spread evenly on a log scale. */
     double meanSquaredRadius() {
         if (maxRadius <= minRadius) {
@@ -59,10 +80,10 @@ record StormCharacter(String name, double minRadius, double maxRadius, double ma
 
     /**
      * The part of its full-grown area-time a storm's rain core covers over its life: it grows over the first
-     * {@link Storm#GROWTH} and shrinks over the last, so its area goes with the square of its size.
+     * {@link #growth} and shrinks over the last, so its area goes with the square of its size.
      */
-    static double lifeAreaFactor() {
-        return 1.0 - 4.0 * Storm.GROWTH / 3.0;
+    double lifeAreaFactor() {
+        return 1.0 - 4.0 * growth / 3.0;
     }
 
     /**
@@ -100,7 +121,7 @@ record StormCharacter(String name, double minRadius, double maxRadius, double ma
         double rainCover = -StrictMath.log(1.0 - rainShare);
         double thunderCover = -StrictMath.log(1.0 - thunderShareOfRain * rainShare);
         double coreRatio = Storm.THUNDER_CORE / Storm.RAIN_CORE;
-        double thunderPart = coreRatio * coreRatio * (1.0 - 2.0 * Storm.GROWTH) / lifeAreaFactor();
+        double thunderPart = coreRatio * coreRatio * (1.0 - 2.0 * growth) / lifeAreaFactor();
         return Math.min(1.0, thunderCover / (rainCover * thunderPart));
     }
 }

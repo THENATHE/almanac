@@ -393,6 +393,78 @@ AlmanacEvents.SEASON_CHANGED.register((level, change) -> {
   fires about that often; listeners should be quick. Between events the answers still move (they are followed
   forward on a client).
 
+### Added in 1.2.0 (unreleased): each storm's growth and thunder, larger and longer-lived storms, Almanac's clouds
+
+- **`Storm#growth()`**: the part of its life a storm takes to grow, and again to shrink, above 0 and at most 0.5.
+  `size`, `fullGrown`, `covers`, `rainsOn` and `thundersOn` use it. Storms born on the storm maths of 1.2.0 grow over
+  0.36 of their life (0.42 in winter); every storm before, and every storm placed by `/weather`, over `Storm.GROWTH`
+  (0.29), which stays. A mod that works a storm's size out itself should take `growth()` rather than `GROWTH`. The
+  constructor without `growth` stays and gives `GROWTH`. Nothing was removed.
+- **`Storm#thunderFrom()`**: how far grown a thunderstorm must be to thunder. Storms of 1.2.0's maths thunder from half
+  grown (0.5), as they grow and until they shrink below half, in the inner half (`THUNDER_CORE`) of their size at the
+  moment; every storm before, and every placed storm, only while full grown (1), as before. `thundersOn` uses it; a
+  mod that drew thunder from `fullGrown` should ask `thundersOn`, or compare `size(tick)` with `thunderFrom()`.
+- **The storms are larger and live longer** (nothing in the calls changed): radii up to 3,060 blocks in winter (1,870
+  in summer) and lives up to 83,200 ticks, so a storm's cloud reaches up to about 4,600 blocks from its centre along
+  its long axis. A mod that asks `stormsNear` out to its own reach finds fewer storms, each larger.
+- **`Storm#lobes()`, `lobeDistance(x, z, tick)` and `inOutline(x, z, tick)`**: the storm's cloud outline as three or
+  four overlapping lobes, so a storm seen from above isn't a plain ellipse. Worked out from the storm's `id` alone (no
+  draw changes, nothing saved), the same for the storm's whole life, and the same on the server and every client. Each
+  `Lobe(along, across, radius)` is in the storm's own frame, where the full-grown ellipse is the unit circle: its
+  centre is `along` long axes and `across` short axes from the storm's centre, and it is an ellipse shaped like the
+  storm's, `radius` times its size. At a tick everything is scaled by `size(tick)`. The union always covers the rain
+  core (`RAIN_CORE` of the ellipse; in fact the inner 0.8 of the way to the outline does) and never reaches past
+  `LOBE_REACH` (1.6) of the ellipse: about 1.05 to 1.6 round the outline. Only the cloud's shape: rain, snow and thunder
+  stay on the ellipse. The lobes are cheapest asked once per storm (they never change) and placed each frame:
+
+  ```java
+  // Once per storm, kept with it:
+  List<Storm.Lobe> lobes = storm.lobes();
+  // Each frame, for each lobe, at weather tick t:
+  double size = storm.size(t);
+  double cos = Math.cos(storm.angle()), sin = Math.sin(storm.angle());
+  double along = lobe.along() * storm.majorAxis() * size, across = lobe.across() * storm.minorAxis() * size;
+  double lobeX = storm.centreX(t) + along * cos - across * sin;
+  double lobeZ = storm.centreZ(t) + along * sin + across * cos;
+  // An ellipse at (lobeX, lobeZ), long axis along storm.angle(), semi-axes lobe.radius() * size * majorAxis and
+  // lobe.radius() * size * minorAxis. storm.inOutline(x, z, t) asks the same of one column.
+  ```
+- **Almanac's own clouds.** With regional weather, vanilla's cloud layer is drawn with cloud where the storms are
+  (and thin cloud elsewhere), carried by `prevailingWind`. Almanac only changes which of vanilla's cloud cells are
+  filled; a mod that draws clouds of its own in place of vanilla's needs to do nothing: vanilla's clouds then aren't
+  drawn, Almanac notices within about 120 frames and does no work, and starts again if vanilla's are drawn again.
+- **`cloudCells(Level, x, z, radius)`** (client): the same clouds as cells, for a mod that draws clouds itself and
+  wants them where Almanac's are. A `CloudCells` covers the cells within `radius` (at most 512) of a place on a grid of
+  12-block cells carried by the wind: cell `(i, j)` starts at `originX + i * 12`, `originZ + j * 12`, where the origin
+  is how far the wind has carried the clouds. Each cell is `NONE`, `FAIR` (a fair-weather clump), `EDGE` (a storm's
+  frayed edge) or `DECK` (over a storm, inside its lobed outline), with a `shade` from 0 (white) to 1 (the heart of a heavy thunderstorm). It is
+  worked out when asked, on the caller's thread, from the storms near the place: about a microsecond a cell. Ask from a
+  background thread every second or so, and between asks move what you drew by the wind:
+
+  ```java
+  // On a background thread, once a second: the cells within 48 cells (576 blocks) of the camera.
+  Optional<CloudCells> asked = AlmanacApi.cloudCells(level, camera.x, camera.z, 48);
+  asked.ifPresent(cells -> {
+      for (int j = cells.firstCellZ(); j < cells.firstCellZ() + cells.depth(); j++) {
+          for (int i = cells.firstCellX(); i < cells.firstCellX() + cells.width(); i++) {
+              byte kind = cells.kind(i, j);
+              if (kind != CloudCells.NONE) {
+                  // A cloud cell from cells.cellStartX(i), cells.cellStartZ(j), 12 blocks square, darkened by
+                  // cells.shade(i, j); a DECK cell is over a storm, an EDGE cell frays it, a FAIR cell is a clump.
+              }
+          }
+      }
+  });
+  // Each frame: move the drawn cells by how far the wind has carried them since cells.weatherTick(), from
+  // prevailingWind(level, weatherTick).
+  ```
+- **The Layered clouds, and cloud settings shared through Layered Clouds.** Almanac nests the Layered Clouds library
+  (mod id `layered_clouds`, by Almanac's author; LiteLights nests it too). A mod that draws clouds in place of
+  vanilla's can register its cloud settings in the library's `SharedCloudSettings` with a priority above 0 (Almanac's):
+  it then owns the clouds, Almanac draws none of its own, and Almanac's "Clouds" row shows and changes the owner's
+  kinds and levels through the holder. Kinds have shared ids (`off`, `flat`, `fancy`, `layered`, `volumetric`) with
+  labels in the library's language file. A mod that registers nothing is still stepped aside for, as above.
+
 ## Tags
 
 Data packs can change these like any tag. From 0.2.0 every one of them applies as soon as the server's tags are

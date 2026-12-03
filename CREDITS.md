@@ -9,6 +9,8 @@ Almanac is written from scratch. Where an idea came from another project it is c
 - **Storms worked out alike on the server and every client, each living from forming to fading, and snow caught up from the storms that passed:** idea by ProtoManly's Weather.
 - **Nothing falling above a storm's cloud top, and a `/weather` that acts where it is run:** idea by Create: Sky.
 - **Clouds grouped where the weather is, each storm one cloud with its rain or snow at its heart:** idea by Simple Clouds.
+- **Layered clouds:** the Layered Clouds library, by the same author as Almanac (the look is the author's own idea),
+  included in Almanac's jar; LiteLights draws its Layered clouds from the same library.
 - **Settings screen:** the settings kit from Vanilla+ Features, by the same author as Almanac.
 - **Icon:** drawn by `tools/make_icon.py`.
 
