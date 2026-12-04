@@ -270,10 +270,11 @@ public final class AlmanacSettings {
 
     /**
      * The Layered clouds' density and size rows, read from and written to one set of {@link FairClouds}: Almanac's own,
-     * or those of the mod that draws the clouds.
+     * or those of the mod that draws the clouds. Clear patches only where they are kept: a mod built before Layered
+     * Clouds 1.3.0 has none.
      */
     private static void fairCloudRows(SettingsPage page, Supplier<FairClouds> fair, Consumer<FairClouds> setFair) {
-        FairClouds defaults = FairClouds.DEFAULTS;
+        FairClouds defaults = FairClouds.ONE_THREE_DEFAULTS;
         IntFunction<Component> percent = value -> Component.translatable("almanac.percent", value);
         page.add(Setting.slider("cloud_density", defaults.density(), FairClouds.LEAST_DENSITY, FairClouds.MOST_DENSITY, 5, percent,
                         () -> fair.get().density(), value -> setFair.accept(fair.get().withDensity(value))))
@@ -285,6 +286,10 @@ public final class AlmanacSettings {
                         () -> fair.get().variation(), value -> setFair.accept(fair.get().withVariation(value))))
                 .add(Setting.slider("tall_clouds", defaults.tall(), 0, FairClouds.MOST_TALL, 5, percent,
                         () -> fair.get().tall(), value -> setFair.accept(fair.get().withTall(value))));
+        if (fair.get().keepsClearPatches()) {
+            page.add(Setting.slider("clear_patches", defaults.clearPatches(), 0, FairClouds.MOST_CLEAR_PATCHES, 5, percent,
+                    () -> fair.get().clearPatches(), value -> setFair.accept(fair.get().withClearPatches(value))));
+        }
     }
 
     private static void seasonRows(SettingsPage page, ServerConfig server, ServerConfig defaults) {

@@ -47,15 +47,34 @@ class ClientConfigTest {
         assertEquals(CloudStyle.LAYERED, read.clouds);
         assertEquals(2, read.cloudLevels);
         assertFalse(read.colourBlending);
-        assertEquals(FairClouds.DEFAULTS, read.fairClouds());
+        assertEquals(FairClouds.ONE_THREE_DEFAULTS, read.fairClouds());
+    }
+
+    @Test
+    void aFileFrom121KeepsItsRowsAsSavedAndTakesTheDefaultClearPatches() {
+        // Almanac 1.2.1 wrote all five rows, here at their defaults; they stay what was saved and read with 1.3.0's meaning.
+        ClientConfig read = ClientConfig.fromJson("{\"clouds\": \"LAYERED\", \"cloudDensity\": 100, \"shareCloudDensity\": true, "
+            + "\"largestClouds\": 200, \"cloudSizeVariation\": 60, \"tallClouds\": 50}");
+        assertEquals(200, read.largestClouds);
+        assertEquals(50, read.tallClouds);
+        assertEquals(FairClouds.ONE_THREE_DEFAULTS.clearPatches(), read.clearPatches);
+        assertEquals(FairClouds.ONE_THREE_DEFAULTS, read.fairClouds());
+        assertEquals(FairClouds.Shapes.ONE_THREE, read.fairClouds().shapes());
+        // Settings from a LiteLights built before Layered Clouds 1.3.0 have no Clear patches: Almanac's own is kept.
+        read.clearPatches = 70;
+        read.setFairClouds(new FairClouds(80, true, 150, 40, 30));
+        assertEquals(80, read.cloudDensity);
+        assertEquals(70, read.clearPatches);
     }
 
     @Test
     void theDensityAndSizesAreKeptInRangeAndSavedByName() {
-        ClientConfig wild = ClientConfig.fromJson("{\"cloudDensity\": 5000, \"largestClouds\": 1, \"cloudSizeVariation\": -4, \"tallClouds\": 99}");
-        assertEquals(new FairClouds(FairClouds.MOST_DENSITY, true, FairClouds.LEAST_LARGEST, 0, FairClouds.MOST_TALL), wild.fairClouds());
+        ClientConfig wild = ClientConfig.fromJson("{\"cloudDensity\": 5000, \"largestClouds\": 1, \"cloudSizeVariation\": -4, \"tallClouds\": 99, "
+            + "\"clearPatches\": 400}");
+        assertEquals(new FairClouds(FairClouds.MOST_DENSITY, true, FairClouds.LEAST_LARGEST, 0, FairClouds.MOST_TALL, FairClouds.MOST_CLEAR_PATCHES),
+            wild.fairClouds());
         ClientConfig config = ClientConfig.fromJson("{}");
-        FairClouds chosen = new FairClouds(40, false, 250, 15, 65);
+        FairClouds chosen = new FairClouds(40, false, 250, 15, 65, 10);
         config.setFairClouds(chosen);
         String saved = config.toJson();
         assertTrue(saved.contains("\"cloudDensity\": 40") && saved.contains("\"shareCloudDensity\": false"), saved);

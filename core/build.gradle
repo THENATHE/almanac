@@ -29,8 +29,8 @@ dependencies {
     runtimeOnly project(':weather')
     // The Layered clouds' pure side, shared with LiteLights: nested in the jar as a mod of its own (layered_clouds), so
     // with LiteLights installed too Fabric Loader keeps one copy, the newest.
-    implementation 'com.thenathe:layered-clouds:1.1.0'
-    include 'com.thenathe:layered-clouds:1.1.0'
+    implementation 'com.thenathe:layered-clouds:1.3.0'
+    include 'com.thenathe:layered-clouds:1.3.0'
     // Mod Menu is optional at runtime; its entrypoint only loads when Mod Menu is installed.
     clientCompileOnly 'com.terraformersmc:modmenu:21.0.0'
 

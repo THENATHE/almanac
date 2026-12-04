@@ -54,13 +54,16 @@ public final class ClientConfig {
     /**
      * The Layered clouds' ordinary, fair-weather clouds (after 1.2.0), in whole percent, as Layered Clouds'
      * {@link FairClouds} has them: how much of the sky they cover, whether that is shared out over the levels shown,
-     * how large the largest grow, how much sizes vary and how much of the low level is tall clouds.
+     * how large the largest grow, how much sizes vary, how much of the low level is tall clouds and (after 1.2.1) how
+     * often the sky opens into clear patches. Read with Layered Clouds 1.3.0's meaning, so a file saved at 1.2.1's
+     * defaults gets 1.3.0's larger largest clouds as it stands; a file without Clear patches takes its default.
      */
-    public int cloudDensity = FairClouds.DEFAULTS.density();
-    public boolean shareCloudDensity = FairClouds.DEFAULTS.shareDensity();
-    public int largestClouds = FairClouds.DEFAULTS.largest();
-    public int cloudSizeVariation = FairClouds.DEFAULTS.variation();
-    public int tallClouds = FairClouds.DEFAULTS.tall();
+    public int cloudDensity = FairClouds.ONE_THREE_DEFAULTS.density();
+    public boolean shareCloudDensity = FairClouds.ONE_THREE_DEFAULTS.shareDensity();
+    public int largestClouds = FairClouds.ONE_THREE_DEFAULTS.largest();
+    public int cloudSizeVariation = FairClouds.ONE_THREE_DEFAULTS.variation();
+    public int tallClouds = FairClouds.ONE_THREE_DEFAULTS.tall();
+    public int clearPatches = FairClouds.ONE_THREE_DEFAULTS.clearPatches();
 
     public static ClientConfig get() {
         if (current == null) {
@@ -71,15 +74,19 @@ public final class ClientConfig {
 
     /** The Layered clouds' fair-weather settings as this file has them. */
     public FairClouds fairClouds() {
-        return new FairClouds(cloudDensity, shareCloudDensity, largestClouds, cloudSizeVariation, tallClouds);
+        return new FairClouds(cloudDensity, shareCloudDensity, largestClouds, cloudSizeVariation, tallClouds, clearPatches);
     }
 
+    /** Takes fair-weather settings; Clear patches only from settings that keep one. */
     public void setFairClouds(FairClouds fair) {
         cloudDensity = fair.density();
         shareCloudDensity = fair.shareDensity();
         largestClouds = fair.largest();
         cloudSizeVariation = fair.variation();
         tallClouds = fair.tall();
+        if (fair.keepsClearPatches()) {
+            clearPatches = fair.clearPatches();
+        }
     }
 
     public static Path file() {

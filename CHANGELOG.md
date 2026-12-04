@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2.2+26.3 (2026-12-03)
+
+- **Storm clouds are domes, not towers** (Layered clouds): over a storm the clouds rise out of the deck as a few
+  broad, rounded, lumpy domes, still clearly wider than tall. A thunderstorm's stand about half as tall as the old
+  thunderstorm towers did (on average about 215 blocks over the clouds' floor) and are broader, so they stand out
+  clearly over a rain storm's (about 125, a little over half of the old rain towers). The deck and its outline are
+  unchanged.
+- **Clear patches**: a new
+  setting on the "On this computer" page, under Clouds (0 to 100 %, 30 % by default). Now and then clear weather opens
+  into a broad patch of open sky, a few hundred blocks to a couple of kilometres across, where the clouds of every level
+  thin out together to none, with a soft, ragged edge; the patches drift with the clouds, and most of the sky stays as
+  cloudy as before. At 0 % there are none. Storms, their decks and the clouds they raise ignore them. With LiteLights
+  installed, this row shows and changes LiteLights' own, as the other cloud rows do (left out beside a LiteLights built
+  before Layered Clouds 1.3.0, which has no such setting).
+- **The largest Layered clouds are larger and taller**, and tall clouds a little more common ("make the largest clouds
+  even larger and taller", "make multi layer clouds slightly more common on the rounder fair weather clouds"). The thin
+  clouds of the levels above and the smaller clouds are as before. This comes at the same setting values, so a settings
+  file saved by 1.2.1 (which wrote every row) gets it as it stands, and loads unchanged with the default Clear patches.
+- **The Layered clouds fade instead of popping** ("ease the transition a bit more"), when Almanac draws them: a change
+  of weather or of the camera's place cross-fades over three seconds, easing in and out, instead of one second at an even
+  pace; a change on the settings screen over one second; the first clouds in a world fade in instead of appearing at
+  once; the world's weather seed arriving fades the new sky in on the pixels the old one fades out on; a change of Cloud
+  levels fades like any other change. The clouds shown stay until the next are ready.
+- Comes with Layered Clouds 1.3.0, which this build nests and needs at least.
+
 ## 1.2.1+26.3 (2026-12-03)
 
 Only the client changes: nothing new on the server or in the network protocol, so a player with this version and a
