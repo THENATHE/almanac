@@ -46,7 +46,7 @@ public class KitButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         boolean hot = lit();
         Plates.draw(graphics, look, getX(), getY(), width, height, active, hot, isChosen(), false);
         drawLabel(graphics, look.plateText(active, hot, isChosen()), 0);

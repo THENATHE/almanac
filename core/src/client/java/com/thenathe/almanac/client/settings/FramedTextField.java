@@ -66,7 +66,9 @@ public class FramedTextField extends EditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         boolean focused = isFocused();
         if (look.isHouse()) {
             HouseColors house = look.house();
@@ -81,7 +83,7 @@ public class FramedTextField extends EditBox {
             int colour = look.isHouse() ? (focused ? look.house().text() : look.house().textDim()) : 0xFFA0A0A0;
             Glyphs.MAGNIFIER.draw(graphics, frameX + 5, frameY + (frameH - Glyphs.MAGNIFIER.height()) / 2, colour);
         }
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, delta);
+        super.extractWidgetRenderState(graphics);
         if (showsClear()) {
             drawClearButton(graphics, mouseX, mouseY);
         }

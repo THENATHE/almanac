@@ -75,11 +75,11 @@ public final class NumberField extends FramedTextField {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         // The slider, a reset or a preset can change the setting too; follow it while nobody is typing.
         if (!isFocused()) {
             showValue();
         }
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, delta);
+        super.extractWidgetRenderState(graphics);
     }
 }

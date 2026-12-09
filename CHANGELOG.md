@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.3.0+26.4 (2026-12-09, local)
+
+Almanac on Minecraft 26.4, with three new looks for the Layered clouds and two calls for mods that catch chunks up.
+Everything Almanac does on 26.3 works the same on 26.4: seasons, regional weather and storms, snow and ice, the Grouped
+and Layered clouds, the settings screen and the API. The 26.3 line is frozen at 1.2.3+26.3. The network protocol is
+still 6, but a 26.3 game can't join a 26.4 server anyway.
+
+- **Minecraft 26.4.** Needs Minecraft 26.4, Fabric Loader 0.20.1 or newer, Fabric API 0.169.2+26.4 or newer and Java
+  25. Mod Menu stays optional.
+- **Storm clouds with towers and an anvil** (Layered clouds). A storm's Layered clouds are now a broad, low base with towers on it. How far the
+  storm has grown in each place sets how tall its towers stand, from some low to a few past the storm's usual height,
+  so from the side a storm is a skyline of towers of different heights over its deck. The towers lean the way the wind
+  blows. Toward a storm's weak edge the tall towers go first, then the base, and the deck last. Where a thunderstorm
+  is full grown, a thin, flat-bottomed anvil spreads from its tallest tower and reaches out downwind past the storm.
+  On average storms stand as tall as before (thunderstorms about 215 blocks over the clouds' floor, rain storms about
+  125). The fair-weather clouds keep their rounded shapes.
+- **Far clouds thin toward the horizon** (Layered clouds, seen from below). Past the distance where lines of sight
+  start to cross more than one cloud (about 580 blocks for the tall clouds), fewer of the fair-weather clouds are drawn
+  the further away they are, whole clouds at a time, so the horizon no longer piles up into a white band and far
+  clouds cost fewer faces. It eases off as you climb toward the clouds and is gone among them or above them. Storms
+  and their decks are never thinned.
+- **Flat clouds at different heights** (Layered clouds). The low and middle levels' flat clouds ride a gentle wave a
+  few clouds long, so each stands 0, 1 or 2 steps (up to 8 blocks) over its level's floor and neighbours no longer
+  share one floor. Every cloud is lifted whole; each level covers what it did. The high levels' thin wisps are
+  unchanged.
+- **Layered clouds with Improved Transparency.** On 26.4 the Layered clouds draw with the video setting Improved
+  Transparency on too (on 26.3 Almanac fell back to vanilla's clouds there).
+- **For mod authors:** `AlmanacApi.catchesUpGrowth()` and `AlmanacApi.growthRateOver(Level, BlockPos, long)`, for mods
+  that grow plants in chunks that were unloaded (Vanilla+ Features' Time keeps passing). Almanac doesn't change plant
+  growth or catch it up, so they answer `false` and empty (vanilla's rate). `docs/INTEGRATION.md` has the details.
+- **Upgrading from 1.2.3+26.3.** Replace the jar on the server and on every player's game (all of them on 26.4). A
+  world and its settings from 1.2.3 open with the season and day, the weather, the snow and its clocks, and every
+  setting as they were. Settings files are unchanged; nothing is added or dropped.
+- **Beside LiteLights.** LiteLights for 26.4 isn't out yet, so on 26.4 Almanac draws its own clouds. When it comes,
+  LiteLights for 26.4 draws vanilla-style and Layered clouds only: its Dynamic clouds stay on 26.3.
+- **Beside Dynamic Clouds** (the mod by Möbius): it has a weather model of its own, so the two would each decide where
+  it rains. They aren't meant to be installed together, and nothing checks for it.
+- Nests Layered Clouds 1.5.0, and needs at least that version of it.
+- **Known faults.**
+  - When Almanac draws the grouped clouds alone, they can't darken cell by cell, as in 1.2.3: a storm darkens them only
+    through vanilla's own cloud colour, by the rain and thunder over the player.
+  - A thin slit can show where a strip of Layered cloud sits beside a large cloud, and a lighter rectangle straight
+    overhead from under a cloud (as in 1.2.3).
+  - The horizon thinning is measured from a camera on the ground under the overworld's clouds; on a server with a much
+    higher cloud height it starts nearer than it should.
+- **Not tested.**
+  - Frame times and build times of the new storm, thinning and wave shapes in game (unit tests and pictures only; no
+    timing runs on 26.4).
+  - Beside LiteLights (there is no LiteLights for 26.4 yet), and beside Distant Horizons or Voxy on 26.4.
+  - Other mods on 26.4, apart from Sodium 0.9.4, which ran beside it.
+  - OpenGL: the game ran on Vulkan only.
+  - A singleplayer world opened to LAN.
+
 ## 1.2.3+26.3 (2026-12-09, local)
 
 Grouped clouds that look like vanilla's, only larger, and close into a deck over each storm; rounder Layered clouds

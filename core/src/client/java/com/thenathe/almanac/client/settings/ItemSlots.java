@@ -36,7 +36,9 @@ public final class ItemSlots extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int hovered = isHovered() ? slotAt(mouseX) : -1;
         boolean keyboard = isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
         for (int i = 0; i < setting.items().size(); i++) {

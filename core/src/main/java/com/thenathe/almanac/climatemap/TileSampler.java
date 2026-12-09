@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
@@ -53,8 +53,8 @@ public final class TileSampler {
     private final Registry<Biome> biomes;
     private final int seaLevel;
     private Climate.@Nullable Sampler climateSampler;
-    private @Nullable BiomeResolver resolver;
-    private @Nullable BiomeResolver surfaceResolver;
+    private @Nullable NoiseBiomeResolver resolver;
+    private @Nullable NoiseBiomeResolver surfaceResolver;
     private boolean directLookup;
 
     public TileSampler(ServerLevel level) {
@@ -105,7 +105,7 @@ public final class TileSampler {
             }
             return multiNoise.getNoiseBiome(atSurfaceDepth(climateSampler()).sample(quartX, quartY, quartZ));
         }
-        int surface = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState);
+        int surface = generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState);
         return resolver().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(surface), QuartPos.fromBlock(z));
     }
 
@@ -115,7 +115,7 @@ public final class TileSampler {
     }
 
     /** The source's resolver for a sampler whose depth is the surface's everywhere. */
-    private BiomeResolver surfaceResolver() {
+    private NoiseBiomeResolver surfaceResolver() {
         if (surfaceResolver == null) {
             surfaceResolver = source.createResolver(atSurfaceDepth(climateSampler()));
         }
@@ -150,7 +150,7 @@ public final class TileSampler {
         return climateSampler;
     }
 
-    private BiomeResolver resolver() {
+    private NoiseBiomeResolver resolver() {
         if (resolver == null) {
             resolver = source.createUncachedResolver(randomState);
         }

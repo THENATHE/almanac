@@ -1,6 +1,5 @@
 package com.thenathe.almanac.season;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.thenathe.almanac.api.Climate;
@@ -16,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -63,8 +63,8 @@ public final class WeatherCommands {
                 .executes(WeatherCommands::showHere)
                 .then(Commands.literal("storms")
                         .executes(context -> showStorms(context, 8_000))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(100, 32_000))
-                                .executes(context -> showStorms(context, IntegerArgumentType.getInteger(context, "radius")))))
+                        .then(Commands.argument("radius", IntegerArgument.integer(100, 32_000))
+                                .executes(context -> showStorms(context, IntegerArgument.getInteger(context, "radius")))))
                 .then(Commands.literal("forecast").executes(WeatherCommands::showForecast))
                 .then(Commands.literal("status").executes(WeatherCommands::showStatus))
                 .then(Commands.literal("everywhere")
@@ -78,7 +78,7 @@ public final class WeatherCommands {
                 .executes(context -> act(context.getSource(), kind, -1, true))
                 .then(Commands.argument("duration", TimeArgument.time(1))
                         .executes(context -> act(context.getSource(), kind,
-                                IntegerArgumentType.getInteger(context, "duration"), true)));
+                                IntegerArgument.getInteger(context, "duration"), true)));
     }
 
     private static int act(CommandSourceStack source, Kind kind, int asked, boolean everywhere) {

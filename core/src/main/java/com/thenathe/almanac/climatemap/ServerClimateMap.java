@@ -29,7 +29,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -413,8 +412,7 @@ public final class ServerClimateMap {
                 LevelChunk chunk = overworld.getChunkSource().getChunkNow(x >> 4, z >> 4);
                 if (chunk != null) {
                     int surface = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1;
-                    Holder<Biome> biome = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(surface),
-                            QuartPos.fromBlock(z));
+                    Holder<Biome> biome = chunk.getBiome(x, surface, z);
                     ids[cellZ * side + cellX] = biomes.getId(biome.value());
                 }
             }

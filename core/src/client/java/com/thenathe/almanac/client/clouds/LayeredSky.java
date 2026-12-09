@@ -45,8 +45,8 @@ import org.jspecify.annotations.Nullable;
  *   whole over its rain core and fraying past its edge, with tall dark bodies over a thunderstorm; with regional
  *   weather off, vanilla's rain closes a deck over the whole sky.</li>
  *   <li><b>Where it draws:</b> in vanilla's cloud pass, in vanilla's cloud colour and with vanilla's cloud fog
- *   ({@link LayeredDraw}). With Improved Transparency on, vanilla's own cloud pass draws instead (the grouped
- *   clouds), since that pass draws clouds into its own layers.</li>
+ *   ({@link LayeredDraw}). With Improved Transparency on, that pass draws into the clouds' own picture, which
+ *   vanilla lays into the scene, so the Layered clouds draw there too (since 1.3.0, on Minecraft 26.4).</li>
  *   <li><b>Inside a cloud</b> vanilla's fog closes in as the camera crosses the cloud's face and takes the cloud's
  *   colour: clear a step outside, full a step in, as hard-faced boxes should be ({@code LayeredInside}), and crossing
  *   between builds with their fade.</li>
@@ -131,8 +131,7 @@ public final class LayeredSky {
         lastFloorY = floorY;
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (!chosen() || level == null || level.dimension() != Level.OVERWORLD || ClientClouds.anotherModDraws()
-                || ClientClouds.drawnInLayers()) {
+        if (!chosen() || level == null || level.dimension() != Level.OVERWORLD || ClientClouds.anotherModDraws()) {
             release();
             return false;
         }
@@ -185,7 +184,8 @@ public final class LayeredSky {
             builtLevels = levels;
             builtDetail = detail;
             buildingSeconds = settingsChanged ? LayeredFade.SETTINGS_SECONDS : LayeredFade.CHANGE_SECONDS;
-            startBuild(level, seed, levels, fair, detail, cloudX, cloudZ, camera, reach, driftX, driftZ, jump || current == null || newSky);
+            startBuild(level, seed, levels, fair, detail, cloudX, cloudZ, camera, floorY, reach, driftX, driftZ,
+                jump || current == null || newSky);
             lastBuildTick = gameTick;
             newSky = false;
         }
@@ -316,7 +316,11 @@ public final class LayeredSky {
             return LayeredWeather.CLEAR;
         }
         List<Storm> storms = AlmanacApi.stormsNear(level, camera.x, camera.z, reach + STORMS_BEYOND_REACH);
-        return LayeredWeather.of(0.0f, 0.0f, areas(storms, tick.getAsDouble(), driftX, driftZ));
+        LayeredWeather weather = LayeredWeather.of(0.0f, 0.0f, areas(storms, tick.getAsDouble(), driftX, driftZ));
+        // A mature storm's towers lean, and its anvil spreads, the way the prevailing wind carries the clouds.
+        return AlmanacApi.prevailingWind(level, tick.getAsDouble())
+            .map(wind -> weather.withWind(wind.velocityX(), wind.velocityZ()))
+            .orElse(weather);
     }
 
     /** Almanac's storms as the library's storm areas at a weather tick, in cloud space. */
@@ -338,7 +342,7 @@ public final class LayeredSky {
     }
 
     private static void startBuild(ClientLevel level, long seed, int levels, FairClouds fair, int detail, double cloudX, double cloudZ,
-                                   Vec3 camera, float reach, double driftX, double driftZ, boolean afresh) {
+                                   Vec3 camera, float floorY, float reach, double driftX, double driftZ, boolean afresh) {
         LayeredBuilder current = builder;
         ForkJoinPool pool = workers;
         if (current == null || pool == null) {
@@ -351,7 +355,7 @@ public final class LayeredSky {
             long started = System.nanoTime();
             LayeredWeather weather = weather(level, at, reach, driftX, driftZ);
             LayeredBuild build = current.build(new LayeredBuilder.Request(LayeredField.skySeed(seed), levels, weather, cloudX, cloudZ, reach,
-                number, afresh, false, fair, detail));
+                number, afresh, false, fair, detail, at.y - floorY));
             lastBuildMillis = (System.nanoTime() - started) / 1.0e6;
             return build;
         }, pool);
@@ -451,7 +455,7 @@ public final class LayeredSky {
         String state;
         if (!chosen()) {
             state = "off";
-        } else if (ClientClouds.anotherModDraws() || ClientClouds.drawnInLayers()) {
+        } else if (ClientClouds.anotherModDraws()) {
             state = "aside";
         } else {
             state = current == null ? "waiting" : "drawn";

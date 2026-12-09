@@ -57,8 +57,6 @@ public final class ClientClouds {
     private static int refreshedCellZ = Integer.MIN_VALUE;
     private static boolean changed;
     private static int framesUndrawn;
-    /** Whether vanilla last drew its clouds into layers of their own (Improved Transparency), where Layered can't go. */
-    private static boolean drawnInLayers;
     private static final AtomicBoolean working = new AtomicBoolean();
     // The centre cell of the cells last handed over; the background thread only.
     private static int shownCellX = Integer.MIN_VALUE;
@@ -89,7 +87,7 @@ public final class ClientClouds {
         ClientLevel current = minecraft.level;
         framesUndrawn++;
         CloudStyle style = ClientConfig.get().clouds;
-        boolean layeredDraws = style == CloudStyle.LAYERED && !drawnInLayers && AlmanacCloudSettings.almanacDraws();
+        boolean layeredDraws = style == CloudStyle.LAYERED && AlmanacCloudSettings.almanacDraws();
         if (current == null || style == CloudStyle.VANILLA || layeredDraws || framesUndrawn > FRAMES_UNDRAWN
                 || !AlmanacApi.regionalWeather(current)) {
             forget();
@@ -188,23 +186,11 @@ public final class ClientClouds {
     /** Vanilla drew its clouds this frame, so no other mod draws them in its place. */
     public static void drawn() {
         framesUndrawn = 0;
-        drawnInLayers = false;
-    }
-
-    /** Vanilla drew its clouds this frame into layers of their own (Improved Transparency). */
-    public static void drawnWithImprovedTransparency() {
-        framesUndrawn = 0;
-        drawnInLayers = true;
     }
 
     /** Whether vanilla's clouds have gone undrawn long enough that another mod is taken to draw them. */
     public static boolean anotherModDraws() {
         return framesUndrawn > FRAMES_UNDRAWN;
-    }
-
-    /** Whether vanilla last drew its clouds into layers of their own (Improved Transparency). */
-    public static boolean drawnInLayers() {
-        return drawnInLayers;
     }
 
     /** How far the prevailing wind has carried the clouds along x since joining, in blocks. */

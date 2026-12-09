@@ -116,17 +116,4 @@ abstract class CloudRendererMixin {
             info.cancel();
         }
     }
-
-    /**
-     * With Improved Transparency on, vanilla draws the clouds into layers of their own, where the Layered clouds
-     * aren't drawn: the grouped clouds are drawn there instead, from the next frame on.
-     */
-    @Inject(method = "renderOit", at = @At("HEAD"), cancellable = true)
-    private void almanac$drawnOit(CallbackInfo info) {
-        ClientClouds.drawnWithImprovedTransparency();
-        if (almanac$layeredThisFrame) {
-            // Vanilla's layer wasn't prepared this frame.
-            info.cancel();
-        }
-    }
 }

@@ -1,7 +1,7 @@
 package com.thenathe.almanac.client.settings;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -53,7 +53,7 @@ public final class VanillaFrame {
     }
 
     public static void sprite(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int w, int h) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, w, h);
     }
 
     /**
@@ -83,7 +83,7 @@ public final class VanillaFrame {
     }
 
     private static void creative(GuiGraphicsExtractor graphics, int x, int y, int u, int v, int w, int h) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CREATIVE_TEXTURE, x, y, u, v, w, h, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CREATIVE_TEXTURE, x, y, u, v, w, h, 256, 256);
     }
 
     /**
@@ -96,7 +96,7 @@ public final class VanillaFrame {
         int trackH = 112;
         int cap = 2;
         creative(graphics, x, y, trackU, trackV, SCROLLBAR_W, cap);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CREATIVE_TEXTURE, x, y + cap, trackU, trackV + cap,
+        graphics.blit(GuiPipeline.TEXTURED, CREATIVE_TEXTURE, x, y + cap, trackU, trackV + cap,
                 SCROLLBAR_W, h - 2 * cap, SCROLLBAR_W, trackH - 2 * cap, 256, 256);
         creative(graphics, x, y + h - cap, trackU, trackV + trackH - cap, SCROLLBAR_W, cap);
         int thumbY = y + 1 + Math.round((h - 17) * position);
@@ -116,14 +116,14 @@ public final class VanillaFrame {
     }
 
     private static void tabSlice(GuiGraphicsExtractor graphics, Identifier sprite, int u, int x, int w, int y) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, SIDE_TAB_W, SIDE_TAB_H, u, 0, x, y, w, SIDE_TAB_H);
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, SIDE_TAB_W, SIDE_TAB_H, u, 0, x, y, w, SIDE_TAB_H);
     }
 
     /** The hotbar, cut to hold a given number of 20 px slots. */
     public static void hotbarStrip(GuiGraphicsExtractor graphics, int x, int y, int slots) {
         int body = slots * 20 + 1;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, HOTBAR_W, HOTBAR_H, 0, 0, x, y, body, HOTBAR_H);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, HOTBAR_W, HOTBAR_H, HOTBAR_W - 2, 0, x + body, y, 2, HOTBAR_H);
+        graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR, HOTBAR_W, HOTBAR_H, 0, 0, x, y, body, HOTBAR_H);
+        graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR, HOTBAR_W, HOTBAR_H, HOTBAR_W - 2, 0, x + body, y, 2, HOTBAR_H);
     }
 
     public static int hotbarStripWidth(int slots) {

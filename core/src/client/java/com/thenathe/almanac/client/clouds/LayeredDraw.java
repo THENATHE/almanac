@@ -2,6 +2,7 @@ package com.thenathe.almanac.client.clouds;
 
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
@@ -13,7 +14,6 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.thenathe.almanac.Almanac;
 import com.thenathe.layeredclouds.LayeredBuild;
@@ -73,8 +73,8 @@ final class LayeredDraw implements AutoCloseable {
 
     private static RenderPipeline pipeline(String name, boolean depthPass, boolean cull) {
         ColorTargetState target = depthPass
-            ? new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE)
-            : new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
+            ? new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE)
+            : new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR);
         // The colour pass draws only the face the depth pass kept: reversed depth, so nearer is greater.
         DepthStencilState depth = depthPass ? DepthStencilState.DEFAULT : new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false);
         return RenderPipeline.builder()
@@ -246,7 +246,7 @@ final class LayeredDraw implements AutoCloseable {
                                   MappableRingBuffer ring, GpuBuffer faces, int count) {
         for (RenderPipeline pipeline : bothSides ? new RenderPipeline[] {DEPTH_BOTH_SIDES, COLOUR_BOTH_SIDES}
                 : new RenderPipeline[] {DEPTH, COLOUR}) {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
             pass.setUniform("DynamicTransforms", transforms);
             pass.setIndexBuffer(indices.getBuffer(), indices.type());
             pass.setVertexBuffer(0, null);

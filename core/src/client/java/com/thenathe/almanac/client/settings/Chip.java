@@ -33,7 +33,7 @@ public final class Chip extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         boolean hot = Ink.hot(this);
         Font font = Minecraft.getInstance().font;
         int x = getX();

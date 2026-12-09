@@ -1,8 +1,6 @@
 package com.thenathe.almanac.season;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.thenathe.almanac.api.Climate;
 import com.thenathe.almanac.api.SnowClocks;
@@ -20,9 +18,12 @@ import com.thenathe.almanac.network.ServerNetworking;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -38,32 +39,32 @@ public final class SeasonCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("season")
                 .executes(SeasonCommands::show)
-                .then(Commands.literal("set").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("sub_season", StringArgumentType.word())
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                        Arrays.stream(SubSeason.values()).map(SubSeason::id), builder))
+                .then(Commands.literal("set").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("sub_season", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(
+                                        Arrays.stream(SubSeason.values()).map(SubSeason::id).toArray(String[]::new)))
                                 .executes(SeasonCommands::set)))
-                .then(Commands.literal("pause").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("pause").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .executes(context -> setPaused(context, true)))
-                .then(Commands.literal("resume").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("resume").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .executes(context -> setPaused(context, false)))
-                .then(Commands.literal("length").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("days_per_season", IntegerArgumentType.integer(
+                .then(Commands.literal("length").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("days_per_season", IntegerArgument.integer(
                                         ServerConfig.MIN_DAYS_PER_SEASON, ServerConfig.MAX_DAYS_PER_SEASON))
                                 .executes(SeasonCommands::setLength))));
 
         dispatcher.register(Commands.literal("almanac")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("snow").executes(SeasonCommands::showSnow))
                 .then(WeatherCommands.almanacWeather())
                 .then(Commands.literal("config")
                         .executes(SeasonCommands::listSettings)
                         .then(Commands.literal("reload").executes(SeasonCommands::reloadSettings))
-                        .then(Commands.argument("setting", StringArgumentType.word())
-                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                        ServerSetting.all().stream().map(ServerSetting::name), builder))
+                        .then(Commands.argument("setting", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(
+                                        ServerSetting.all().stream().map(ServerSetting::name).toArray(String[]::new)))
                                 .executes(SeasonCommands::showSetting)
-                                .then(Commands.argument("value", StringArgumentType.greedyString())
+                                .then(Commands.argument("value", StringArgument.greedyString())
                                         .executes(SeasonCommands::changeSetting)))));
     }
 
@@ -89,7 +90,7 @@ public final class SeasonCommands {
     }
 
     private static int set(CommandContext<CommandSourceStack> context) {
-        String id = StringArgumentType.getString(context, "sub_season");
+        String id = StringArgument.getString(context, "sub_season");
         Optional<SubSeason> subSeason = SubSeason.byId(id);
         ServerSeasons seasons = ServerSeasons.get();
         if (subSeason.isEmpty() || seasons == null) {
@@ -113,7 +114,7 @@ public final class SeasonCommands {
     }
 
     private static int setLength(CommandContext<CommandSourceStack> context) {
-        int days = IntegerArgumentType.getInteger(context, "days_per_season");
+        int days = IntegerArgument.getInteger(context, "days_per_season");
         ServerConfig updated = ServerConfig.get().copy();
         updated.daysPerSeason = days;
         ServerNetworking.applySettings(context.getSource().getServer(), updated);
@@ -212,7 +213,7 @@ public final class SeasonCommands {
         }
         ServerConfig updated = ServerConfig.get().copy();
         try {
-            setting.get().set(updated, StringArgumentType.getString(context, "value"));
+            setting.get().set(updated, StringArgument.getString(context, "value"));
         } catch (IllegalArgumentException invalid) {
             context.getSource().sendFailure(Component.literal(setting.get().name() + ": " + invalid.getMessage()
                     + " (" + setting.get().range() + ")"));
@@ -226,7 +227,7 @@ public final class SeasonCommands {
     }
 
     private static Optional<ServerSetting> setting(CommandContext<CommandSourceStack> context) {
-        String name = StringArgumentType.getString(context, "setting");
+        String name = StringArgument.getString(context, "setting");
         Optional<ServerSetting> setting = ServerSetting.byName(name);
         if (setting.isEmpty()) {
             context.getSource().sendFailure(Component.literal("Unknown setting: " + name + ". /almanac config lists them."));

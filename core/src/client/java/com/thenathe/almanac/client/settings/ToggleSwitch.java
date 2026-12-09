@@ -35,7 +35,7 @@ public final class ToggleSwitch extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         boolean hot = active && Ink.hot(this);
         if (look.isHouse()) {
             drawHouse(graphics, hot);

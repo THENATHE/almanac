@@ -475,6 +475,29 @@ public final class AlmanacApi {
     }
 
     /**
+     * Whether Almanac catches plant growth up itself in chunks that come back after being unloaded, so a mod that
+     * catches chunks up (Vanilla+ Features' Time keeps passing) should leave plants to it. Almanac doesn't: false.
+     *
+     * @since 1.3.0
+     */
+    public static boolean catchesUpGrowth() {
+        return false;
+    }
+
+    /**
+     * The average factor Almanac applied to a plant's chance of growing on a random tick at a place, over the last
+     * {@code ticks} ticks of the world clock: 1 for vanilla's rate, 0 for no growth at all. Empty where Almanac applies
+     * none, which means vanilla's rate; for a mod that grows plants in chunks that were unloaded, so they grow as they
+     * would have loaded. Almanac doesn't change plant growth, so this is always empty for now; a later version that
+     * makes growth seasonal will answer here. Never throws, whatever it is given.
+     *
+     * @since 1.3.0
+     */
+    public static OptionalDouble growthRateOver(Level level, BlockPos pos, long ticks) {
+        return OptionalDouble.empty();
+    }
+
+    /**
      * A column of far terrain on the climate map.
      *
      * @param biome       the real biome of the cell holding the column

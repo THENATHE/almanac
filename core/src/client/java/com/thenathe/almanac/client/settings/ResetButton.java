@@ -30,7 +30,7 @@ public final class ResetButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         active = row.changed();
         boolean hot = active && Ink.hot(this);
         Plates.draw(graphics, look, getX(), getY(), width, height, active, hot, false, false);

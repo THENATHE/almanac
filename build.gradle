@@ -6,7 +6,7 @@
 // core merges the three into build/libs/almanac-<version>.jar, with the one mod id almanac.
 plugins {
     id 'base'
-    id 'net.fabricmc.fabric-loom' version '1.17.20' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
 }
 
 subprojects {
@@ -27,9 +27,9 @@ subprojects {
     }
 
     dependencies {
-        minecraft 'com.mojang:minecraft:26.3'
-        implementation 'net.fabricmc:fabric-loader:0.19.5'
-        implementation 'net.fabricmc.fabric-api:fabric-api:0.165.2+26.3'
+        minecraft 'com.mojang:minecraft:26.4'
+        implementation 'net.fabricmc:fabric-loader:0.20.1'
+        implementation 'net.fabricmc.fabric-api:fabric-api:0.169.2+26.4'
     }
 
     tasks.withType(JavaCompile).configureEach {

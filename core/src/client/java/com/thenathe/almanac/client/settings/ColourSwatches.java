@@ -49,7 +49,9 @@ public final class ColourSwatches extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int chosen = chosen();
         int hovered = isHovered() ? swatchAt(mouseX) : -1;
         if (look.isHouse()) {

@@ -411,7 +411,7 @@ final class ChunkSnowUpdater {
             setBlock(visit, above, Blocks.AIR.defaultBlockState());
             record.forget(aboveKey);
         }
-        setBlock(visit, icePos, IceBlock.meltsInto());
+        setBlock(visit, icePos, ((IceBlock) Blocks.ICE).meltsInto());
         record.setModIce(ChunkSnow.pack(icePos), false);
         chunk.markUnsaved();
     }

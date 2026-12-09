@@ -41,7 +41,7 @@ public final class ValueSlider extends AbstractSliderButton {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         // A reset or preset elsewhere changes the setting; follow it so the handle never shows a stale value.
         double current = fraction(setting, setting.value());
         if (Math.abs(current - fraction(setting, steppedValue())) > 1.0E-9) {
@@ -49,7 +49,7 @@ public final class ValueSlider extends AbstractSliderButton {
             updateMessage();
         }
         if (!look.isHouse()) {
-            super.extractWidgetRenderState(graphics, mouseX, mouseY, delta);
+            super.extractWidgetRenderState(graphics);
             return;
         }
         HouseColors house = look.house();

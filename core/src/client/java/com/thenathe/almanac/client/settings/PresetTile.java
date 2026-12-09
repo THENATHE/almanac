@@ -35,7 +35,7 @@ public final class PresetTile extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         boolean inUse = preset.inUse();
         boolean hot = !inUse && Ink.hot(this);
         Plates.draw(graphics, look, getX(), getY(), width, height, true, hot, inUse, false);

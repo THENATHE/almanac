@@ -34,7 +34,7 @@ public final class DropdownButton extends KitButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         boolean hot = lit();
         Plates.draw(graphics, look, getX(), getY(), width, height, active, hot, false, false);
         int colour = look.plateText(active, hot, false);

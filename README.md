@@ -1,6 +1,6 @@
 # Almanac
 
-Almanac is a seasons and weather mod for Minecraft 26.3 (Fabric). The year has twelve sub-seasons, storms form and move
+Almanac is a seasons and weather mod for Minecraft 26.4 (Fabric). The year has twelve sub-seasons, storms form and move
 across the land, and the snow, ice, grass and leaves follow the seasons. **It's needed on the server and on every
 player's game:** a server running Almanac refuses players who don't have it.
 
@@ -14,6 +14,7 @@ player's game:** a server running Almanac refuses players who don't have it.
 - **Regional weather:** storms are born, grow, drift with the wind and die away, so it rains or snows in one valley and not the next.
   - A storm lasts from about half a day to three and a half days of game time. Summer brings smaller, quicker storms that often thunder; winter brings large, slow snowstorms.
   - The clouds gather where the weather is: banks of cloud over the storms and thin scattered clouds elsewhere, carried by the wind. They are Minecraft's own clouds, so your cloud setting still applies, and a setting turns them back into one even layer.
+  - Or choose the Layered clouds: up to four levels of blocky clouds with tall clouds rising through them. Over a storm, towers of different heights rise from a broad base and lean with the wind, and a full-grown thunderstorm spreads a flat anvil downwind. Far away the clouds thin out toward the horizon, and the flat clouds sit at slightly different heights.
   - Each place is under rain or snow a quarter of the time (plain Minecraft rains about a sixth of the time; a server setting changes it), and thunder and lightning only come under a thunderstorm.
   - Everything the weather touches goes by the storm where it is: farmland, fire, fishing, cauldrons, lightning, mobs, bees and sleeping through a thunderstorm.
   - You can turn it off for one weather everywhere, as in plain Minecraft.
@@ -35,7 +36,7 @@ player's game:** a server running Almanac refuses players who don't have it.
 
 ## Install
 
-1. Use Minecraft 26.3 with Fabric Loader 0.19.5 or newer, Fabric API 0.165.2 or newer, and Java 25.
+1. Use Minecraft 26.4 with Fabric Loader 0.20.1 or newer, Fabric API 0.169.2 or newer, and Java 25. For Minecraft 26.3, use Almanac 1.2.3+26.3, the last version for 26.3.
 2. Drop the jar from the [latest release](../../releases/latest) into the server's `mods` folder **and** into every player's `mods` folder. In singleplayer, put it in your game's `mods` folder; friends joining over LAN need it too.
 3. Mod Menu is optional. It adds the settings screen to the mod list; without it, bind the "Almanac" key under Options, Controls, Key Binds.
 
@@ -63,6 +64,7 @@ Server settings are saved in `config/almanac-server.json`. If you edit it by han
 - Fabric Seasons, Serene Seasons and Immersive Snow Reloaded do the same jobs as Almanac, so the game won't start with any of them installed alongside it.
 - Other mods that ask whether it's raining in the world as a whole hear "no" while regional weather runs, since it rains in some places and not others. Mods can ask Almanac about a place instead (see below).
 - Almanac's clouds are Minecraft's own blocky clouds, grouped by the weather; it adds no new kind of cloud. A mod that draws its own clouds (such as LiteLights) draws them in their place.
+- **Dynamic Clouds** has its own weather, so it and Almanac would both decide where it rains. Don't install them together.
 - **Snow! Real Magic:** at its default settings there's no seasonal snow. Set `debug.forceVanillaIceSnowLogic: true` in `config/snowrealmagic-common.yaml` to get it back.
 - Swamp grass keeps the swamp's own colours all year.
 - Overworld only.
@@ -81,6 +83,7 @@ Almanac is written from scratch, but the ideas behind it came from other mods:
 - **[Serene Seasons](https://github.com/Glitchfiend/SereneSeasons)** by Glitchfiend: sub-seasons and rain timing.
 - **[Immersive Snow Reloaded](https://github.com/CerealCamera/Immersive-Snow-Reloaded)** by Straywave and contributors: bringing snow up to date when chunks load.
 - **Create: Sky**, **Climate: Clouds, Storms, Technology**, **ProtoManly's Weather** and **Simple Clouds**: regional weather that moves across the land, and clouds grouped where the weather is.
+- **Dynamic Clouds** by Möbius: storms whose towers follow how far they've grown, far clouds thinning toward the horizon, and flat clouds at different heights.
 
 No code was copied from any of them. The full list, with what each idea was, is in [CREDITS.md](CREDITS.md).
 

@@ -11,6 +11,8 @@ Almanac is written from scratch. Where an idea came from another project it is c
 - **Clouds grouped where the weather is, each storm one cloud with its rain or snow at its heart:** idea by Simple Clouds.
 - **Layered clouds:** the Layered Clouds library, by the same author as Almanac (the look is the author's own idea),
   included in Almanac's jar; LiteLights draws its Layered clouds from the same library.
+- **Storm maturity, horizon thinning and the cloud height wave** (the Layered clouds, from 1.3.0): ideas by Möbius
+  (Dynamic Clouds), built in the Layered Clouds library 1.5.0.
 - **Settings screen:** the settings kit from Vanilla+ Features, by the same author as Almanac.
 - **Icon:** drawn by `tools/make_icon.py`.
 
@@ -25,3 +27,4 @@ Almanac is written from scratch. Where an idea came from another project it is c
 | Climate: Clouds, Storms, Technology | not named here | Idea: regional, moving weather | not recorded here |
 | ProtoManly's Weather | not named here | Ideas: regional, moving weather; storms worked out alike on both sides, from forming to fading; snow caught up from past storms | not recorded here |
 | Simple Clouds | not named here | Idea: clouds grouped where the weather is | not recorded here |
+| Dynamic Clouds | Möbius | Ideas: storm towers by maturity with a downwind anvil, horizon thinning, the cloud height wave | not recorded here |

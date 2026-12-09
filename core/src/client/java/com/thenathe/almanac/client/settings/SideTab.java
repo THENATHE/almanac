@@ -32,7 +32,7 @@ public final class SideTab extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         boolean on = selected.getAsBoolean();
         // Unselected tabs sit 2 px further out, so the selected one looks pulled into the panel.
         int x = on ? getX() : getX() + 2;

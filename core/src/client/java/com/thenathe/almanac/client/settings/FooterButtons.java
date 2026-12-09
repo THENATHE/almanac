@@ -36,7 +36,7 @@ public final class FooterButtons {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             boolean hot = lit();
             Plates.draw(graphics, look, getX(), getY(), width, height, active, hot, false, false);
             int swatchX = getX() + 6;
@@ -61,7 +61,7 @@ public final class FooterButtons {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             Plates.draw(graphics, look, getX(), getY(), width, height, active, lit(), false, false);
             Glyphs glyph = look.house().light() ? Glyphs.SUN : Glyphs.MOON;
             int colour = look.house().light() ? SUN : MOON;

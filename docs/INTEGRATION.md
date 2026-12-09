@@ -1,7 +1,7 @@
 # Almanac — integrating with other mods
 
 For authors of mods that draw weather, place snow, colour terrain or otherwise care what season it is. Almanac is a
-Fabric mod for Minecraft 26.3, mod ID `almanac`.
+Fabric mod for Minecraft 26.4 (from 1.3.0; up to 1.2.3, 26.3), mod ID `almanac`.
 
 **What other mods can rely on.** The supported way in is the `com.thenathe.almanac.api` package and the biome and block
 tags listed under "Tags" below. Anything outside the `api` package can change in any release. (Up to 0.1.7 the seasonal
@@ -43,6 +43,7 @@ Each addition is marked with the version it came in:
   client works out, the nodes nearest the camera are worked out. Under regional weather the far snow lines count a
   climate's snow as begun wherever it may lie, not only where loaded land has some (`docs/FAR-SNOW.md`, "Snow by
   place").
+- **1.3.0** (the first for Minecraft 26.4) added `catchesUpGrowth` and `growthRateOver` ("Added in 1.3.0" below).
 
 ### Removed
 
@@ -61,6 +62,7 @@ Each addition is marked with the version it came in:
   `almanac:far_climate_state` (the thaw time, always 0 since 0.1.7, for 0.1.6 clients). Neither kind of client can
   join since 0.2.0.
 - **0.4.1 and 1.0.0** removed nothing.
+- **1.3.0** removed nothing from the `api` package.
 
 ## Detecting Almanac
 
@@ -288,7 +290,8 @@ climate answers are as before, and `snowDepth`, `snowLayers` and `iceCover` on a
 stands (each player's season sync carries their own). LiteLights 1.0.9 to 1.0.12 read exactly these and show the weather
 where the player stands (checked with 1.0.12 and Fancy clouds; the Dynamic clouds read the same levels and weren't run).
 
-**LiteLights draws the storms** with its Dynamic clouds, from 1.0.15 (1.1.0 is the release that goes with Almanac
+**LiteLights draws the storms** with its Dynamic clouds on 26.3 (retired on 26.4, where LiteLights draws vanilla-style
+and Layered clouds only), from 1.0.15 (1.1.0 is the release that goes with Almanac
 1.0.0): it asks `stormsNear` once a second out to its cloud reach, places each storm from `weatherTick` with the
 `Storm` record's own arithmetic, rides the clouds on `prevailingWind` (summed into how far it has carried them), and
 shows the rain and thunder at the camera as above, under cloud that is really there. LiteLights 1.0.15 names 0.4.0
@@ -463,7 +466,23 @@ AlmanacEvents.SEASON_CHANGED.register((level, change) -> {
   vanilla's can register its cloud settings in the library's `SharedCloudSettings` with a priority above 0 (Almanac's):
   it then owns the clouds, Almanac draws none of its own, and Almanac's "Clouds" row shows and changes the owner's
   kinds and levels through the holder. Kinds have shared ids (`off`, `flat`, `fancy`, `layered`, `volumetric`) with
-  labels in the library's language file. A mod that registers nothing is still stepped aside for, as above.
+  labels in the library's language file; on 26.4 neither mod offers `volumetric` (LiteLights' Dynamic clouds stayed on
+  26.3), and the id is kept for 26.3's mods. A mod that registers nothing is still stepped aside for, as above.
+
+### Added in 1.3.0: plant growth, for mods that catch chunks up
+
+For a mod that grows plants in chunks that come back after being unloaded (Vanilla+ Features' Time keeps passing), so
+they grow as they would have under Almanac:
+
+- **`catchesUpGrowth()`**: whether Almanac catches plant growth up itself in returning chunks, so the caller should
+  leave plants alone. Almanac doesn't: `false`.
+- **`growthRateOver(Level, BlockPos, long ticks)`**: the average factor Almanac applied to a plant's chance of growing
+  on a random tick at a place over the last `ticks` ticks of the world clock, 1 for vanilla's rate and 0 for none.
+  Empty means Almanac applies no factor there, so vanilla's rate holds. Almanac doesn't change plant growth yet, so it
+  is always empty; a later version that makes growth seasonal answers here, under the same name. It never throws.
+
+Both are plain static calls, safe to find through `MethodHandles.publicLookup()` by name and exact type, as Vanilla+
+Features does, so a mod needs no build dependency on Almanac for them.
 
 ## Tags
 

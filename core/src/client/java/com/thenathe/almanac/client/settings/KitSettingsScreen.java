@@ -427,7 +427,7 @@ public final class KitSettingsScreen extends Screen {
                 }
                 int widgetTop = widget instanceof FramedTextField field ? field.frameY() : widget.getY();
                 int widgetBottom = widget instanceof FramedTextField field ? field.frameY() + field.frameHeight() : widget.getBottom();
-                widget.visible = widgetBottom > layout.listY() && widgetTop < layout.listBottom();
+                widget.setVisible(widgetBottom > layout.listY() && widgetTop < layout.listBottom());
             }
         }
     }
@@ -464,12 +464,12 @@ public final class KitSettingsScreen extends Screen {
     // Drawing
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // In a world the vanilla look keeps the world visible behind a plain dim, with no blur.
         if (!look.isHouse() && minecraft.level != null) {
             extractTransparentBackground(graphics);
         } else {
-            super.extractBackground(graphics, mouseX, mouseY, delta);
+            super.extractBackground(graphics);
         }
 
         graphics.text(font, title, layout.contentX(), SettingsLayout.TITLE_Y, Palette.TITLE, true);
@@ -499,11 +499,21 @@ public final class KitSettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         // While the popup is open, nothing under it reacts to the pointer.
-        int pointerX = popup.isOpen() ? -1 : mouseX;
-        int pointerY = popup.isOpen() ? -1 : mouseY;
-        super.extractRenderState(graphics, pointerX, pointerY, delta);
+        if (popup.isOpen()) {
+            graphics.extractWithoutMouse(() -> extractPage(graphics));
+        } else {
+            extractPage(graphics);
+        }
+        popup.extract(graphics, graphics.mouseX(), graphics.mouseY());
+    }
+
+    /** Everything but the popup. The pointer comes from the graphics, so it reads -1 while hidden. */
+    private void extractPage(GuiGraphicsExtractor graphics) {
+        int pointerX = graphics.mouseX();
+        int pointerY = graphics.mouseY();
+        super.extractRenderState(graphics);
         drawNavChangedMarks(graphics);
 
         boolean inList = pointerY >= layout.listY() && pointerY < layout.listBottom()
@@ -527,8 +537,15 @@ public final class KitSettingsScreen extends Screen {
                 pointed = pointedIn(row, listMouseX, listMouseY);
             }
             for (Placed placed : row.widgets()) {
-                if (placed.widget().visible) {
-                    placed.widget().extractRenderState(graphics, listMouseX, listMouseY, delta);
+                AbstractWidget widget = placed.widget();
+                if (!widget.isVisible()) {
+                    continue;
+                }
+                // Outside the list the rows' widgets must not react to the pointer.
+                if (inList) {
+                    widget.extractRenderState(graphics);
+                } else {
+                    graphics.extractWithoutMouse(() -> widget.extractRenderState(graphics));
                 }
             }
         }
@@ -542,7 +559,6 @@ public final class KitSettingsScreen extends Screen {
             described = pointed;
         }
         drawDescription(graphics);
-        popup.extract(graphics, mouseX, mouseY);
     }
 
     private Described pointedIn(ListRow row, int mouseX, int mouseY) {
