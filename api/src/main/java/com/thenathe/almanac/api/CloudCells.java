@@ -21,7 +21,8 @@ package com.thenathe.almanac.api;
  * @param kinds       each cell's {@link #NONE}, {@link #FAIR}, {@link #EDGE} or {@link #DECK}, row by row:
  *                    {@code kinds[(i - firstCellX) + (j - firstCellZ) * width]}
  * @param shades      how dark each cell's cloud is, 0 (fair-weather white) to 1 (the heart of a heavy thunderstorm),
- *                    laid out as {@code kinds}
+ *                    laid out as {@code kinds}; since 1.2.3 a cell without cloud has the shade its cloud would have, so
+ *                    the stormy sky round a storm reads smoothly across the gaps
  * @param weatherTick the weather tick the cells are worked out at ({@link AlmanacApi#weatherTick})
  * @since 1.2.0
  */
@@ -29,9 +30,9 @@ public record CloudCells(double cellSize, double originX, double originZ, int fi
                          int depth, byte[] kinds, float[] shades, double weatherTick) {
     /** No cloud. */
     public static final byte NONE = 0;
-    /** A clump of fair-weather cloud, away from the storms or thickening towards one. */
+    /** A clump of fair-weather cloud, away from the storms. */
     public static final byte FAIR = 1;
-    /** The frayed edge of a storm's cloud. */
+    /** Cloud round a storm, where the cover thickens towards it (before 1.2.3, the frayed edge of a storm's deck). */
     public static final byte EDGE = 2;
     /** A storm's deck: solid cloud over the storm. */
     public static final byte DECK = 3;

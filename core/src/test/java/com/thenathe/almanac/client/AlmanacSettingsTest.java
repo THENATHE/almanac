@@ -60,8 +60,8 @@ class AlmanacSettingsTest {
             settings.add(rowKey(setting.name()));
         }
         assertEquals(settings, onServerPages);
-        assertEquals(Set.of("colour_blending", "redraw_sections_per_tick", "cloud_style", "cloud_levels", "cloud_density", "share_cloud_density",
-            "largest_clouds", "cloud_size_variation", "tall_clouds", "clear_patches"), keys(all.subList(4, all.size())));
+        assertEquals(Set.of("colour_blending", "redraw_sections_per_tick", "cloud_style", "cloud_levels", "cloud_detail", "cloud_density",
+            "share_cloud_density", "largest_clouds", "cloud_size_variation", "tall_clouds", "clear_patches"), keys(all.subList(4, all.size())));
     }
 
     @Test

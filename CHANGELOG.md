@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.2.3+26.3 (2026-12-09, local)
+
+Grouped clouds that look like vanilla's, only larger, and close into a deck over each storm; rounder Layered clouds
+with a Cloud detail setting; and the fog inside a Layered cloud closing in at its face. Only the clouds changed: the
+network protocol is still 6, so 1.2.x servers and players mix freely.
+
+- **Grouped clouds look like vanilla's, only larger**. In fair weather they are vanilla-like clumps about twice vanilla's
+  size, covering about as much of the sky as vanilla's (28 %), with no lone specks or pinholes anywhere.
+- **Grouped clouds close over a storm** ("significantly increase in density during/over a storm so it is practically
+  the whole sky"). Towards a storm the clumps already in the sky swell and run together, smoothly, from out at twice
+  the storm's size, until over the storm the deck covers the whole sky. Past that the sky goes back to fair weather.
+- Under a storm the clouds darken with its rain and thunder, as before.
+- For a mod that draws Almanac's clouds itself (LiteLights), each cell's shade now darkens smoothly towards a storm,
+  and an empty cell carries the shade its cloud would have.
+- **Rounder Layered clouds**. Clumps, heaps and tall clouds now billow: domed tops, sides that bulge and draw in toward the top,
+  flatter undersides and small irregular steps instead of stacked flat tiers. The flat clouds keep their thickness,
+  with curved outlines and softer corners. Sizes, amounts and outlines are as before; storm decks and domes are
+  unchanged. Settings saved by earlier versions get the new shapes as they are; Cloud density 50 % with Share density
+  between levels off, Largest clouds 100 %, Cloud size variation 0 %, Tall clouds 20 % and Clear patches 0 % still
+  give exactly the sky of Almanac 1.2.0.
+- **Cloud detail** (On this computer page, with the other Layered rows; 50 to 300 %, 100 % by default): how far out the
+  Layered clouds keep their full-size boxes before distant clouds are drawn with wider boxes and the smallest left
+  out. 100 % is what every earlier version drew. With LiteLights installed the row shows and changes LiteLights' own.
+- **Inside a Layered cloud the fog closes in at the cloud's face** ("in layered since they have defined edges it makes
+  sense to not have such gradual changes"): clear a step outside a cloud, closing in as you cross its face and full a
+  step inside, rather than thickening gradually over tens of blocks. Every level counts where clouds overlap, and the
+  fog changes with the clouds' own fade when they change around you, never all at once.
+- **Upgrading.** Replace the jar. Settings saved by 1.2.2 load as they were and take the default Cloud detail.
+- **Beside LiteLights.** With LiteLights 1.2.4 it draws these clouds: the rounded Layered shapes, its own Cloud detail
+  (which Almanac's row shows and changes), and in Flat and Fancy each cell as dark as Almanac says. With LiteLights
+  1.2.3 everything works, and that version's clouds are drawn: Layered in 1.2.3's stepped shapes and no Cloud detail
+  row on Almanac's page, Flat and Fancy in Almanac's new larger clumps and storm decks but darkened in one step rather
+  than cell by cell. Nothing checks either version; any LiteLights from 1.0.0 on still loads.
+- Nests Layered Clouds 1.4.0, and needs at least that version of it.
+- **Known issues.**
+  - When Almanac draws the grouped clouds alone (without LiteLights), they can't darken cell by cell: vanilla's
+    renderer has no colour per cell, so a storm darkens them only through vanilla's own cloud colour, by the rain and
+    thunder over the player.
+  - A thin slit can show where a strip of Layered cloud sits beside a large cloud, and a lighter rectangle straight
+    overhead from under a cloud.
+  - The cost of the rounder shapes and Cloud detail in frame time was not measured in game (smoke tests only).
+
 ## 1.2.2+26.3 (2026-12-03)
 
 - **Storm clouds are domes, not towers** (Layered clouds): over a storm the clouds rise out of the deck as a few

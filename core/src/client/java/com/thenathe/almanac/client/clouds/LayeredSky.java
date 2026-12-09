@@ -11,6 +11,7 @@ import com.thenathe.layeredclouds.LayeredBuild;
 import com.thenathe.layeredclouds.LayeredBuilder;
 import com.thenathe.layeredclouds.LayeredFade;
 import com.thenathe.layeredclouds.LayeredField;
+import com.thenathe.layeredclouds.LayeredInside;
 import com.thenathe.layeredclouds.LayeredLevels;
 import com.thenathe.layeredclouds.LayeredWeather;
 import java.util.ArrayList;
@@ -46,8 +47,9 @@ import org.jspecify.annotations.Nullable;
  *   <li><b>Where it draws:</b> in vanilla's cloud pass, in vanilla's cloud colour and with vanilla's cloud fog
  *   ({@link LayeredDraw}). With Improved Transparency on, vanilla's own cloud pass draws instead (the grouped
  *   clouds), since that pass draws clouds into its own layers.</li>
- *   <li><b>Inside a cloud</b> vanilla's fog closes in by how deep the camera is and takes the cloud's colour, so a
- *   cloud's edge is a faint veil and its middle a thick one, never a white wall.</li>
+ *   <li><b>Inside a cloud</b> vanilla's fog closes in as the camera crosses the cloud's face and takes the cloud's
+ *   colour: clear a step outside, full a step in, as hard-faced boxes should be ({@code LayeredInside}), and crossing
+ *   between builds with their fade.</li>
  * </ul>
  *
  * <p>No cloud shadows on the land: LiteLights draws those. Render thread only, but for the builds.
@@ -63,8 +65,6 @@ public final class LayeredSky {
     private static final double JUMP_BLOCKS = 600.0;
     /** The clouds fade out over this share of the reach, to its end. */
     private static final float FADE_SHARE = 0.15f;
-    /** How deep inside a cloud the veil reaches its thickest, in blocks. */
-    private static final float INSIDE_FULL_DEPTH = 28.0f;
     /** How far one sees deep inside a cloud, in blocks. */
     private static final float INSIDE_SIGHT = 48.0f;
     /** Within this many blocks of the clouds' heights the camera may be in one: both sides of each face are drawn. */
@@ -90,11 +90,14 @@ public final class LayeredSky {
     private static final LayeredFade FADE = new LayeredFade();
     /** The build a build made afresh took over from, drawn fading out until the fade ends. */
     private static @Nullable LayeredBuild leaving;
+    /** The build the shown one took over from as a change, for the veil inside a cloud while the change fades in. */
+    private static @Nullable LayeredBuild changedFrom;
     private static long lastBuildTick = Long.MIN_VALUE;
     private static long builds;
     private static @Nullable Level builtLevel;
     private static long builtSeed;
     private static int builtLevels;
+    private static int builtDetail;
     /** The fair-weather settings the last build was asked for: a change starts the next build at once, fading in. */
     private static @Nullable FairClouds builtFair;
     /** The sky changed in the same level while clouds were shown: the next build is made afresh and shown whole. */
@@ -136,6 +139,7 @@ public final class LayeredSky {
         ensureResources();
         long seed = seed(level);
         int levels = ClientConfig.get().cloudLevels;
+        int detail = ClientConfig.get().cloudDetail;
         if (level != builtLevel || seed != builtSeed) {
             if (level == builtLevel && shown != null) {
                 // Another sky in the same level (the world's weather seed arriving after the first build): the clouds
@@ -167,7 +171,8 @@ public final class LayeredSky {
         double movedFromShown = current == null ? Double.MAX_VALUE : Math.hypot(cloudX - current.cameraX(), cloudZ - current.cameraZ());
         boolean jump = movedFromShown > JUMP_BLOCKS;
         FairClouds fair = ClientConfig.get().fairClouds();
-        boolean settingsChanged = current != null && (builtFair != null && !builtFair.sameSky(fair, levels) || levels != builtLevels);
+        boolean settingsChanged = current != null
+            && (builtFair != null && !builtFair.sameSky(fair, levels) || levels != builtLevels || detail != builtDetail);
         if (settingsChanged) {
             // The screen should answer: a slow weather fade still running ends soon, so the change can show.
             FADE.hurry(seconds, HURRY_SECONDS);
@@ -178,8 +183,9 @@ public final class LayeredSky {
         if (building == null && ready == null && (due || jump || newSky)) {
             builtFair = fair;
             builtLevels = levels;
+            builtDetail = detail;
             buildingSeconds = settingsChanged ? LayeredFade.SETTINGS_SECONDS : LayeredFade.CHANGE_SECONDS;
-            startBuild(level, seed, levels, fair, cloudX, cloudZ, camera, reach, driftX, driftZ, jump || current == null || newSky);
+            startBuild(level, seed, levels, fair, detail, cloudX, cloudZ, camera, reach, driftX, driftZ, jump || current == null || newSky);
             lastBuildTick = gameTick;
             newSky = false;
         }
@@ -199,10 +205,12 @@ public final class LayeredSky {
             : new LayeredDraw.Frame(old.originX() + driftX - camera.x, floor, old.originZ() + driftZ - camera.z, colour, 1.0f,
                 reach * (1.0f - FADE_SHARE), reach, among, 1.0f, FADE.leavingFrom(seconds));
         boolean drawable = gpu.prepare(frame, leavingFrame);
-        // How deep inside a cloud the camera is, for the veil.
-        double depth = current.depthInside(cloudX, camera.y - floorY, cloudZ, INSIDE_FULL_DEPTH + 4.0);
-        inside = Mth.clamp((float) depth / INSIDE_FULL_DEPTH, 0.0f, 1.0f);
-        inside = inside * inside * (3.0f - 2.0f * inside);
+        // The veil inside a cloud, crossing from the build taken over from (or an empty sky) as the shown one fades in.
+        float shownShare = FADE.change(seconds) * FADE.whole(seconds);
+        if (shownShare >= 1.0f) {
+            changedFrom = null;
+        }
+        inside = LayeredInside.amount(old != null ? old : changedFrom, current, shownShare, cloudX, camera.y - floorY, cloudZ);
         insideColour = colour;
         drawThisFrame = drawable;
         prepareNanos += System.nanoTime() - started;
@@ -240,6 +248,7 @@ public final class LayeredSky {
         boolean keepLeaving = how == LayeredFade.Takeover.WHOLE;
         gpu.swap(keepLeaving);
         leaving = keepLeaving ? shown : null;
+        changedFrom = how == LayeredFade.Takeover.CHANGE ? shown : null;
         shown = ready;
         ready = null;
         FADE.tookOver(how, seconds, fadeSeconds);
@@ -261,24 +270,38 @@ public final class LayeredSky {
         }
     }
 
-    /** Vanilla's fog: inside a cloud it closes in by how deep the camera is, toward the cloud's colour. */
+    /**
+     * Vanilla's fog: inside a cloud it closes in toward the cloud's colour. Each distance moves from its own value by the
+     * veil, so none jumps where the veil begins outside a face.
+     */
     public static void adjustFog(FogData fog) {
         if (!drawThisFrame || inside <= 0.001f) {
             return;
         }
-        float sight = Mth.lerp(inside, fog.environmentalEnd, INSIDE_SIGHT);
-        fog.environmentalStart = Math.min(fog.environmentalStart, sight * 0.25f);
-        fog.environmentalEnd = Math.min(fog.environmentalEnd, sight);
-        fog.renderDistanceEnd = Math.min(fog.renderDistanceEnd, sight);
-        fog.renderDistanceStart = Math.min(fog.renderDistanceStart, sight * 0.5f);
-        fog.skyEnd = Math.min(fog.skyEnd, sight);
-        fog.cloudEnd = Math.min(fog.cloudEnd, sight);
+        fog.environmentalStart = closeIn(fog.environmentalStart, INSIDE_SIGHT * 0.25f, inside);
+        fog.environmentalEnd = closeIn(fog.environmentalEnd, INSIDE_SIGHT, inside);
+        fog.renderDistanceStart = closeIn(fog.renderDistanceStart, INSIDE_SIGHT * 0.5f, inside);
+        fog.renderDistanceEnd = closeIn(fog.renderDistanceEnd, INSIDE_SIGHT, inside);
+        fog.skyEnd = closeIn(fog.skyEnd, INSIDE_SIGHT, inside);
+        fog.cloudEnd = closeIn(fog.cloudEnd, INSIDE_SIGHT, inside);
         float red = ((insideColour >> 16) & 255) / 255.0f * 0.85f;
         float green = ((insideColour >> 8) & 255) / 255.0f * 0.85f;
         float blue = (insideColour & 255) / 255.0f * 0.85f;
         float weight = inside * 0.8f;
         fog.color.set(Mth.lerp(weight, fog.color.x, red), Mth.lerp(weight, fog.color.y, green), Mth.lerp(weight, fog.color.z, blue),
             fog.color.w);
+    }
+
+    /**
+     * A fog distance moved toward its value deep inside a cloud by the veil, never further than it was. The veil blends
+     * the fog's thickness (one over the distance), not the distance: blending a few hundred blocks of sight toward 48
+     * leaves the view clear until the veil is nearly whole, so the fog would land all at once a few blocks past the face.
+     */
+    static float closeIn(float distance, float inCloud, float veil) {
+        if (distance <= inCloud || inCloud <= 0.0f) {
+            return Math.min(distance, Mth.lerp(veil, distance, inCloud));
+        }
+        return 1.0f / Mth.lerp(veil, 1.0f / distance, 1.0f / inCloud);
     }
 
     /** The weather of the build's tick, in cloud space: Almanac's storms, or vanilla's rain as an overcast. */
@@ -314,8 +337,8 @@ public final class LayeredSky {
         return areas;
     }
 
-    private static void startBuild(ClientLevel level, long seed, int levels, FairClouds fair, double cloudX, double cloudZ, Vec3 camera,
-                                   float reach, double driftX, double driftZ, boolean afresh) {
+    private static void startBuild(ClientLevel level, long seed, int levels, FairClouds fair, int detail, double cloudX, double cloudZ,
+                                   Vec3 camera, float reach, double driftX, double driftZ, boolean afresh) {
         LayeredBuilder current = builder;
         ForkJoinPool pool = workers;
         if (current == null || pool == null) {
@@ -328,7 +351,7 @@ public final class LayeredSky {
             long started = System.nanoTime();
             LayeredWeather weather = weather(level, at, reach, driftX, driftZ);
             LayeredBuild build = current.build(new LayeredBuilder.Request(LayeredField.skySeed(seed), levels, weather, cloudX, cloudZ, reach,
-                number, afresh, false, fair));
+                number, afresh, false, fair, detail));
             lastBuildMillis = (System.nanoTime() - started) / 1.0e6;
             return build;
         }, pool);
@@ -383,6 +406,7 @@ public final class LayeredSky {
         endLeaving();
         FADE.reset();
         shown = null;
+        changedFrom = null;
         newSky = false;
     }
 

@@ -9,6 +9,7 @@ import com.thenathe.almanac.client.clouds.CloudStyle;
 import com.thenathe.almanac.client.settings.Accent;
 import com.thenathe.almanac.client.settings.SettingsStyle;
 import com.thenathe.layeredclouds.FairClouds;
+import com.thenathe.layeredclouds.LayeredChunks;
 import org.junit.jupiter.api.Test;
 
 class ClientConfigTest {
@@ -27,6 +28,8 @@ class ClientConfigTest {
         assertEquals(ClientConfig.MAX_REDRAW_SECTIONS, ClientConfig.fromJson("{\"redrawSectionsPerTick\": 99999}").redrawSectionsPerTick);
         assertEquals(1, ClientConfig.fromJson("{\"cloudLevels\": 0}").cloudLevels);
         assertEquals(4, ClientConfig.fromJson("{\"cloudLevels\": 9}").cloudLevels);
+        assertEquals(LayeredChunks.LEAST_DETAIL, ClientConfig.fromJson("{\"cloudDetail\": 1}").cloudDetail);
+        assertEquals(LayeredChunks.MOST_DETAIL, ClientConfig.fromJson("{\"cloudDetail\": 5000}").cloudDetail);
     }
 
     @Test
@@ -47,19 +50,19 @@ class ClientConfigTest {
         assertEquals(CloudStyle.LAYERED, read.clouds);
         assertEquals(2, read.cloudLevels);
         assertFalse(read.colourBlending);
-        assertEquals(FairClouds.ONE_THREE_DEFAULTS, read.fairClouds());
+        assertEquals(FairClouds.ONE_FOUR_DEFAULTS, read.fairClouds());
     }
 
     @Test
     void aFileFrom121KeepsItsRowsAsSavedAndTakesTheDefaultClearPatches() {
-        // Almanac 1.2.1 wrote all five rows, here at their defaults; they stay what was saved and read with 1.3.0's meaning.
+        // Almanac 1.2.1 wrote all five rows, here at their defaults; they stay what was saved and read with 1.4.0's meaning.
         ClientConfig read = ClientConfig.fromJson("{\"clouds\": \"LAYERED\", \"cloudDensity\": 100, \"shareCloudDensity\": true, "
             + "\"largestClouds\": 200, \"cloudSizeVariation\": 60, \"tallClouds\": 50}");
         assertEquals(200, read.largestClouds);
         assertEquals(50, read.tallClouds);
-        assertEquals(FairClouds.ONE_THREE_DEFAULTS.clearPatches(), read.clearPatches);
-        assertEquals(FairClouds.ONE_THREE_DEFAULTS, read.fairClouds());
-        assertEquals(FairClouds.Shapes.ONE_THREE, read.fairClouds().shapes());
+        assertEquals(FairClouds.ONE_FOUR_DEFAULTS.clearPatches(), read.clearPatches);
+        assertEquals(FairClouds.ONE_FOUR_DEFAULTS, read.fairClouds());
+        assertTrue(read.fairClouds().rounded());
         // Settings from a LiteLights built before Layered Clouds 1.3.0 have no Clear patches: Almanac's own is kept.
         read.clearPatches = 70;
         read.setFairClouds(new FairClouds(80, true, 150, 40, 30));
@@ -71,14 +74,29 @@ class ClientConfigTest {
     void theDensityAndSizesAreKeptInRangeAndSavedByName() {
         ClientConfig wild = ClientConfig.fromJson("{\"cloudDensity\": 5000, \"largestClouds\": 1, \"cloudSizeVariation\": -4, \"tallClouds\": 99, "
             + "\"clearPatches\": 400}");
-        assertEquals(new FairClouds(FairClouds.MOST_DENSITY, true, FairClouds.LEAST_LARGEST, 0, FairClouds.MOST_TALL, FairClouds.MOST_CLEAR_PATCHES),
-            wild.fairClouds());
+        assertEquals(new FairClouds(FairClouds.MOST_DENSITY, true, FairClouds.LEAST_LARGEST, 0, FairClouds.MOST_TALL, FairClouds.MOST_CLEAR_PATCHES)
+            .withShapes(FairClouds.Shapes.ONE_FOUR), wild.fairClouds());
         ClientConfig config = ClientConfig.fromJson("{}");
         FairClouds chosen = new FairClouds(40, false, 250, 15, 65, 10);
         config.setFairClouds(chosen);
         String saved = config.toJson();
         assertTrue(saved.contains("\"cloudDensity\": 40") && saved.contains("\"shareCloudDensity\": false"), saved);
-        assertEquals(chosen, ClientConfig.fromJson(saved).fairClouds());
+        assertEquals(chosen.withShapes(FairClouds.Shapes.ONE_FOUR), ClientConfig.fromJson(saved).fairClouds());
+    }
+
+    @Test
+    void aFileFrom122TakesTheDefaultDetailAndTheRoundedShapes() {
+        // Almanac 1.2.2 wrote every fair-weather row and no detail.
+        ClientConfig read = ClientConfig.fromJson("{\"clouds\": \"LAYERED\", \"cloudLevels\": 3, \"cloudDensity\": 100, "
+            + "\"shareCloudDensity\": true, \"largestClouds\": 200, \"cloudSizeVariation\": 60, \"tallClouds\": 50, \"clearPatches\": 30}");
+        assertEquals(3, read.cloudLevels);
+        assertEquals(LayeredChunks.DEFAULT_DETAIL, read.cloudDetail);
+        assertEquals(FairClouds.ONE_FOUR_DEFAULTS, read.fairClouds());
+        // Layered Clouds 1.0.0's sizes, with no clear patches, keep its sky.
+        read.setFairClouds(new FairClouds(50, false, 100, 0, 20, 0));
+        assertFalse(read.fairClouds().rounded());
+        read.cloudDetail = 175;
+        assertEquals(175, ClientConfig.fromJson(read.toJson()).cloudDetail);
     }
 
     @Test

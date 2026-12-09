@@ -8,7 +8,10 @@ package com.thenathe.almanac.client.clouds;
 public enum CloudStyle {
     /** Vanilla's one even layer, as without Almanac. */
     VANILLA,
-    /** Vanilla's cloud layer gathered where the weather is: banks over the storms, thin cloud elsewhere. */
+    /**
+     * Vanilla's cloud layer gathered where the weather is: Minecraft's clumps, larger, running together towards a storm
+     * into a whole deck over it.
+     */
     GROUPED,
     /**
      * Levels of Fancy-style boxes with tall clouds that reach up through them as one shape and storm decks where the

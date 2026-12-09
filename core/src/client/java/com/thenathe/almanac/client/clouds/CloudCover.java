@@ -2,37 +2,54 @@ package com.thenathe.almanac.client.clouds;
 
 import com.thenathe.almanac.api.CloudCells;
 import com.thenathe.almanac.api.Storm;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Where the sky has cloud, cell by cell, for Almanac's own clouds: banks of cloud over the storms, each the shape of
- * the storm's lobed outline ({@link Storm#lobes}) and ragged at its edge, and thin scattered clumps of fair-weather
- * cloud away from them. Pure arithmetic on the storms near the camera
- * and the weather tick, so it can be tested without the game.
+ * Where the sky has cloud, cell by cell, for Almanac's own clouds: vanilla-like clumps about twice vanilla's size in
+ * fair weather, growing towards a storm until over it the sky is all but covered, and darker the stormier. Pure
+ * arithmetic on the storms near the camera and the weather tick, so it can be tested without the game.
  *
- * <p>Fair-weather cloud is a pattern carried by the prevailing wind ({@code driftX}, {@code driftZ}: how far the wind
- * has carried it); a storm's cloud goes with the storm, and its ragged edge with it, so a storm's outline keeps its
- * shape as it travels. Near a storm fair-weather cloud thickens, so a bank builds up ahead of the storm and trails
- * behind it.
+ * <p>The clumps are one pattern carried by the prevailing wind ({@code driftX}, {@code driftZ}: how far the wind has
+ * carried it), cut at a share of the sky: the fair-weather share away from the storms, rising smoothly from out in a
+ * storm's halo ({@link #HALO}) to nearly all of it within the storm's lobed outline ({@link Storm#lobes}). So as a
+ * storm comes the clumps already in the sky swell and run together rather than new ones appearing, and a bank builds
+ * up ahead of the storm and thins behind it. Lone cells and pinholes are cleaned away, so nowhere is the sky speckled.
  */
 public final class CloudCover {
     /** The side of one cloud cell, in blocks: vanilla's. */
     public static final double CELL = 12.0;
-    /** The scale of fair-weather clumps, in blocks. */
-    private static final double CLUMP_SCALE = 84.0;
-    /** The scale of the finer break-up of clumps and of storm edges, in blocks. */
-    private static final double DETAIL_SCALE = 30.0;
-    /** Fair-weather cloud forms where the clump pattern is above this: roughly a tenth of the sky. */
-    static final double FAIR_THRESHOLD = 0.66;
     /**
-     * Within this part of the way to the storm's lobed outline the deck is solid but for a few breaks. The outline's
-     * heart is large enough that this still covers the rain core.
+     * The clump pattern's largest bumps along the wind's x and across it, in blocks: vanilla's clumps are about twice as
+     * long as they are wide, and these make them about twice vanilla's size.
      */
-    static final double CORE = 0.8;
-    /** Past the storm's edge, out to this part of its size, the deck frays into the fair-weather cloud. */
-    static final double FRAY = 1.2;
-    /** Out to this part of a storm's size, fair-weather cloud thickens towards the storm. */
-    static final double HALO = 1.8;
+    private static final double SPAN_ALONG = 192.0;
+    private static final double SPAN_ACROSS = 96.0;
+    /** The weights of the pattern's three octaves, each half the size of the one before. */
+    private static final double BASE_WEIGHT = 0.4;
+    private static final double MIDDLE_WEIGHT = 0.39;
+    private static final double FINE_WEIGHT = 0.21;
+    /** How far a slower noise pushes the pattern about, in blocks, and that noise's size: a little unevenness. */
+    private static final double WARP = 12.0;
+    private static final double WARP_SCALE = 192.0;
+    /** The share of the sky under cloud in fair weather: vanilla's own cloud map covers 28 %. */
+    static final double FAIR_COVER = 0.28;
+    /** The share within a storm's outline: the whole sky, so its deck has no gaps; the breaks come in its halo. */
+    static final double STORM_COVER = 1.0;
+    /** Within this part of the way to the storm's lobed outline the sky is a storm's; past it the cover thins. */
+    static final double FULL = 1.0;
+    /** Out to this part of a storm's size the cover thins back to fair weather's: twice its size, so gently. */
+    static final double HALO = 2.0;
+    /** A cell with cloud keeps it with at least this many of its eight neighbours cloudy; an empty one fills with this many. */
+    private static final int KEEP_NEIGHBOURS = 3;
+    private static final int FILL_NEIGHBOURS = 5;
+    /** How many points the pattern's spread of values is measured from, and how many steps its table keeps. */
+    private static final int MEASURED_POINTS = 40_000;
+    private static final int TABLE_STEPS = 256;
+    /** The pattern's values at evenly spaced shares of the sky: {@code SHARES[k]} is under {@code k / 255} of it. */
+    private static final double[] SHARES = measure();
+    /** The pattern's value above which a cell has cloud in fair weather. */
+    private static final double FAIR_THRESHOLD = valueAtShare(1.0 - FAIR_COVER);
 
     private final Shape[] storms;
     private final double weatherTick;
@@ -42,8 +59,7 @@ public final class CloudCover {
 
     /** One storm, with what each cell's question needs worked out once, its lobed outline among it. */
     private record Shape(double centreX, double centreZ, double cos, double sin, double major, double minor,
-                         double size, double strength, boolean thunder, long noise, double halo, double[] along,
-                         double[] across, double[] radius) {
+                         double size, double darkness, double halo, double[] along, double[] across, double[] radius) {
         static Shape of(Storm storm, double weatherTick) {
             List<Storm.Lobe> lobes = storm.lobes();
             double[] along = new double[lobes.size()];
@@ -57,9 +73,11 @@ public final class CloudCover {
                 furthest = Math.max(furthest, Math.hypot(along[lobe], across[lobe]) + HALO * radius[lobe]);
             }
             double size = storm.size(weatherTick);
+            // Heavier storms are darker, and a thunderstorm darker still.
+            double darkness = Math.min(1.0, 0.3 + 0.4 * storm.strength() + (storm.thunder() ? 0.2 : 0.0));
             return new Shape(storm.centreX(weatherTick), storm.centreZ(weatherTick), Math.cos(storm.angle()),
-                    Math.sin(storm.angle()), storm.majorAxis(), storm.minorAxis(), size, storm.strength(), storm.thunder(),
-                    storm.id(), storm.majorAxis() * size * furthest, along, across, radius);
+                    Math.sin(storm.angle()), storm.majorAxis(), storm.minorAxis(), size, darkness,
+                    storm.majorAxis() * size * furthest, along, across, radius);
         }
 
         /** Whether a cell can be within the storm's halo at all: a cheap square test before the lobes. */
@@ -84,6 +102,13 @@ public final class CloudCover {
             }
             return nearest;
         }
+    }
+
+    /**
+     * A block of cells: whether each has cloud after the clean-up, its kind and its shade, row by row, cell (i, j)
+     * centred at {@code (cornerX + (i + 0.5) * CELL, cornerZ + (j + 0.5) * CELL)}.
+     */
+    private record Patch(boolean[] cloud, byte[] kinds, float[] shades) {
     }
 
     public CloudCover(List<Storm> storms, double weatherTick, double driftX, double driftZ, long seed) {
@@ -115,50 +140,14 @@ public final class CloudCover {
     }
 
     /**
-     * The cloud cell centred at {@code (x, z)}: its kind in the low byte, its shade (0 to 255) above. A storm's deck is
-     * darker the heavier the storm and the nearer its heart, and darker still over a thunderstorm; its frayed edge is
-     * lighter; fair-weather cloud is white.
+     * The cloud cell centred at {@code (x, z)}: its kind in the low byte, its shade (0 to 255) above. Cloud over a
+     * storm is a deck, where the cover thickens towards one an edge, and fair-weather cloud elsewhere; the shade is how
+     * dark the cloud is (or, with none, would be): darker the heavier the storm, the nearer its heart and over a
+     * thunderstorm, fading out across the halo to fair-weather white.
      */
     int cellAt(double x, double z) {
-        double nearest = Double.MAX_VALUE;
-        Shape nearestStorm = null;
-        for (Shape storm : storms) {
-            if (!storm.near(x, z)) {
-                continue;
-            }
-            double reach = storm.reach(x, z);
-            if (reach < nearest) {
-                nearest = reach;
-                nearestStorm = storm;
-            }
-        }
-        if (nearestStorm != null && nearest <= FRAY) {
-            // In the storm's own frame, so its outline travels with it.
-            double detail = noise(x - nearestStorm.centreX(), z - nearestStorm.centreZ(), DETAIL_SCALE,
-                    nearestStorm.noise());
-            double heart = Math.max(0.0, 1.0 - nearest / FRAY);
-            double shade = Math.min(1.0, (0.3 + 0.4 * nearestStorm.strength() + (nearestStorm.thunder() ? 0.2 : 0.0))
-                    * (0.6 + 0.4 * heart));
-            if (nearest <= CORE) {
-                // A few breaks in a light storm's deck, almost none in a heavy one's.
-                if (detail > 0.1 * (1.0 - nearestStorm.strength())) {
-                    return CloudCells.DECK | (int) Math.round(shade * 255) << 8;
-                }
-                return CloudCells.NONE;
-            }
-            if (detail > (nearest - CORE) / (FRAY - CORE)) {
-                return CloudCells.EDGE | (int) Math.round(shade * 0.6 * 255) << 8;
-            }
-        }
-        double fairX = x - driftX;
-        double fairZ = z - driftZ;
-        double clump = 0.7 * noise(fairX, fairZ, CLUMP_SCALE, seed) + 0.3 * noise(fairX, fairZ, DETAIL_SCALE, seed ^ 0x5DEECE66DL);
-        double threshold = FAIR_THRESHOLD;
-        if (nearest < HALO) {
-            // Thickening towards the storm: at its edge the threshold has come down to the deck's.
-            threshold -= (FAIR_THRESHOLD - 0.35) * (HALO - Math.max(nearest, 1.0)) / (HALO - 1.0);
-        }
-        return clump > threshold ? CloudCells.FAIR : CloudCells.NONE;
+        Patch cell = patch(x - CELL / 2, z - CELL / 2, 1);
+        return cell.kinds()[0] | (int) Math.round(cell.shades()[0] * 255) << 8;
     }
 
     /**
@@ -169,17 +158,9 @@ public final class CloudCover {
         int centreX = (int) Math.floor((x - driftX) / CELL);
         int centreZ = (int) Math.floor((z - driftZ) / CELL);
         int side = 2 * radius + 1;
-        byte[] kinds = new byte[side * side];
-        float[] shades = new float[side * side];
-        for (int j = 0; j < side; j++) {
-            for (int i = 0; i < side; i++) {
-                int cell = cellAt(driftX + (centreX - radius + i + 0.5) * CELL, driftZ + (centreZ - radius + j + 0.5) * CELL);
-                kinds[i + j * side] = kind(cell);
-                shades[i + j * side] = shade(cell);
-            }
-        }
-        return new CloudCells(CELL, driftX, driftZ, centreX - radius, centreZ - radius, side, side, kinds, shades,
-                weatherTick);
+        Patch patch = patch(driftX + (centreX - radius) * CELL, driftZ + (centreZ - radius) * CELL, side);
+        return new CloudCells(CELL, driftX, driftZ, centreX - radius, centreZ - radius, side, side, patch.kinds(),
+                patch.shades(), weatherTick);
     }
 
     /**
@@ -189,16 +170,10 @@ public final class CloudCover {
      * vanilla's own cloud cells do; every other cell is left empty. Returns how many cells have cloud.
      */
     public int fill(long[] cells, int side, int centreCellX, int centreCellZ, int radius, double originX, double originZ) {
-        java.util.Arrays.fill(cells, 0L);
+        Arrays.fill(cells, 0L);
         int span = 2 * radius + 3;
-        boolean[] cloud = new boolean[span * span];
-        for (int dz = -radius - 1; dz <= radius + 1; dz++) {
-            for (int dx = -radius - 1; dx <= radius + 1; dx++) {
-                double x = originX + (centreCellX + dx + 0.5) * CELL;
-                double z = originZ + (centreCellZ + dz + 0.5) * CELL;
-                cloud[(dx + radius + 1) + (dz + radius + 1) * span] = cloudAt(x, z);
-            }
-        }
+        boolean[] cloud = patch(originX + (centreCellX - radius - 1) * CELL, originZ + (centreCellZ - radius - 1) * CELL,
+                span).cloud();
         int count = 0;
         for (int dz = -radius; dz <= radius; dz++) {
             for (int dx = -radius; dx <= radius; dx++) {
@@ -219,18 +194,202 @@ public final class CloudCover {
         return count;
     }
 
+    /**
+     * The sky over a block of {@code width} by {@code width} cells whose first cell's corner is at
+     * {@code (cornerX, cornerZ)}. Each cell's cloud comes from the pattern cut at the share the weather over it asks
+     * for; then two clean-ups, each reading its eight neighbours: first a cell with fewer than {@link #KEEP_NEIGHBOURS}
+     * cloudy ones loses its cloud and an empty one with {@link #FILL_NEIGHBOURS} or more fills, then a cell left alone
+     * goes and a hole left alone fills. Every cell's answer depends only on the cells two round it, so any block of
+     * cells holding a cell agrees on it.
+     */
+    private Patch patch(double cornerX, double cornerZ, int width) {
+        Pattern pattern = new Pattern(seed);
+        int padded = width + 4;
+        boolean[] cut = new boolean[padded * padded];
+        byte[] kinds = new byte[width * width];
+        float[] shades = new float[width * width];
+        for (int j = 0; j < padded; j++) {
+            for (int i = 0; i < padded; i++) {
+                double x = cornerX + (i - 1.5) * CELL;
+                double z = cornerZ + (j - 1.5) * CELL;
+                Shape storm = null;
+                double reach = Double.MAX_VALUE;
+                for (Shape candidate : storms) {
+                    if (candidate.near(x, z)) {
+                        double candidateReach = candidate.reach(x, z);
+                        if (candidateReach < reach) {
+                            reach = candidateReach;
+                            storm = candidate;
+                        }
+                    }
+                }
+                double storminess = storm == null ? 0.0 : storminess(reach);
+                double threshold = storminess > 0.0
+                        ? valueAtShare(1.0 - (FAIR_COVER + (STORM_COVER - FAIR_COVER) * storminess)) : FAIR_THRESHOLD;
+                cut[i + j * padded] = pattern.at(x - driftX, z - driftZ) > threshold;
+                boolean inner = i >= 2 && j >= 2 && i < width + 2 && j < width + 2;
+                if (inner && storm != null && storminess > 0.0) {
+                    int at = (i - 2) + (j - 2) * width;
+                    double heart = Math.max(0.0, 1.0 - reach);
+                    shades[at] = (float) (storminess * storm.darkness() * (0.6 + 0.4 * heart));
+                    kinds[at] = storminess >= 1.0 ? CloudCells.DECK : CloudCells.EDGE;
+                }
+            }
+        }
+        boolean[] cleaned = new boolean[padded * padded];
+        for (int j = 1; j < padded - 1; j++) {
+            for (int i = 1; i < padded - 1; i++) {
+                int at = i + j * padded;
+                int neighbours = neighbours(cut, at, padded);
+                cleaned[at] = cut[at] ? neighbours >= KEEP_NEIGHBOURS : neighbours >= FILL_NEIGHBOURS;
+            }
+        }
+        boolean[] cloud = new boolean[width * width];
+        for (int j = 0; j < width; j++) {
+            for (int i = 0; i < width; i++) {
+                int at = (i + 2) + (j + 2) * padded;
+                int neighbours = neighbours(cleaned, at, padded);
+                boolean has = cleaned[at] ? neighbours > 0 : neighbours == 8;
+                int index = i + j * width;
+                cloud[index] = has;
+                if (!has) {
+                    kinds[index] = CloudCells.NONE;
+                } else if (kinds[index] == CloudCells.NONE) {
+                    kinds[index] = CloudCells.FAIR;
+                }
+            }
+        }
+        return new Patch(cloud, kinds, shades);
+    }
+
+    private static int neighbours(boolean[] cells, int at, int padded) {
+        int count = 0;
+        for (int dj = -1; dj <= 1; dj++) {
+            for (int di = -1; di <= 1; di++) {
+                count += (di != 0 || dj != 0) && cells[at + di + dj * padded] ? 1 : 0;
+            }
+        }
+        return count;
+    }
+
+    /** How stormy the sky is at a reach into a storm's outline: 1 within it, easing to 0 at the halo's edge. */
+    static double storminess(double reach) {
+        if (reach <= FULL) {
+            return 1.0;
+        }
+        double out = Math.min(1.0, (reach - FULL) / (HALO - FULL));
+        return 1.0 - out * out * (3.0 - 2.0 * out);
+    }
+
+    /**
+     * The clump pattern, 0 to 1: vanilla-like clumps stretched along the wind. Neighbouring cells mostly share their
+     * noise's lattice squares, so each octave keeps its last square's corners rather than hashing them again: the same
+     * values, a fraction of the work.
+     */
+    private static final class Pattern {
+        private final Lattice warpAlong;
+        private final Lattice warpAcross;
+        private final Lattice base;
+        private final Lattice middle;
+        private final Lattice fine;
+
+        Pattern(long seed) {
+            warpAlong = new Lattice(seed ^ 0x57A2L);
+            warpAcross = new Lattice(seed ^ 0x6B1DL);
+            base = new Lattice(seed);
+            middle = new Lattice(seed + 1);
+            fine = new Lattice(seed + 2);
+        }
+
+        /** The pattern at a place in the wind's frame. */
+        double at(double x, double z) {
+            double along = x + (warpAlong.value(x / WARP_SCALE, z / WARP_SCALE) - 0.5) * 2.0 * WARP;
+            double across = z + (warpAcross.value(x / WARP_SCALE, z / WARP_SCALE) - 0.5) * 2.0 * WARP;
+            return BASE_WEIGHT * base.value(along / SPAN_ALONG, across / SPAN_ACROSS)
+                    + MIDDLE_WEIGHT * middle.value(along * 2.0 / SPAN_ALONG, across * 2.0 / SPAN_ACROSS)
+                    + FINE_WEIGHT * fine.value(along * 4.0 / SPAN_ALONG, across * 4.0 / SPAN_ACROSS);
+        }
+    }
+
+    /** Smooth value noise between 0 and 1, lattice points one unit apart, keeping the last square's corners. */
+    private static final class Lattice {
+        private final long seed;
+        private long squareI = Long.MIN_VALUE;
+        private long squareJ = Long.MIN_VALUE;
+        private double a;
+        private double b;
+        private double c;
+        private double d;
+
+        Lattice(long seed) {
+            this.seed = seed;
+        }
+
+        double value(double gx, double gz) {
+            long i = (long) Math.floor(gx);
+            long j = (long) Math.floor(gz);
+            if (i != squareI || j != squareJ) {
+                squareI = i;
+                squareJ = j;
+                a = corner(i, j, seed);
+                b = corner(i + 1, j, seed);
+                c = corner(i, j + 1, seed);
+                d = corner(i + 1, j + 1, seed);
+            }
+            return CloudCover.value(gx - i, gz - j, a, b, c, d);
+        }
+    }
+
+    /**
+     * The pattern's value under which a share of the sky lies, 0 to 1, between the measured steps: cutting the pattern
+     * above it covers the rest of the sky.
+     */
+    static double valueAtShare(double share) {
+        double step = Math.clamp(share, 0.0, 1.0) * (TABLE_STEPS - 1);
+        int below = Math.min((int) step, TABLE_STEPS - 2);
+        return SHARES[below] + (SHARES[below + 1] - SHARES[below]) * (step - below);
+    }
+
+    /** The pattern's values at evenly spaced shares, from a fixed spread of points (the same table every time). */
+    private static double[] measure() {
+        double[] samples = new double[MEASURED_POINTS];
+        long measureSeed = 0x5EA5L;
+        Pattern pattern = new Pattern(measureSeed);
+        for (int point = 0; point < MEASURED_POINTS; point++) {
+            double x = corner(point, 1, measureSeed) * 40_000.0;
+            double z = corner(point, 2, measureSeed) * 40_000.0;
+            samples[point] = pattern.at(x, z);
+        }
+        Arrays.sort(samples);
+        double[] table = new double[TABLE_STEPS];
+        for (int step = 0; step < TABLE_STEPS; step++) {
+            table[step] = samples[(int) ((long) step * (MEASURED_POINTS - 1) / (TABLE_STEPS - 1))];
+        }
+        for (int step = 1; step < TABLE_STEPS; step++) {
+            if (table[step] <= table[step - 1]) {
+                table[step] = Math.nextUp(table[step - 1]);
+            }
+        }
+        return table;
+    }
+
     /** Smooth value noise between 0 and 1 at a scale, from a hash of the lattice corners. */
     static double noise(double x, double z, double scale, long seed) {
-        double gx = x / scale;
-        double gz = z / scale;
+        return value(x / scale, z / scale, seed);
+    }
+
+    /** Smooth value noise between 0 and 1, lattice points one unit apart. */
+    private static double value(double gx, double gz, long seed) {
         long i = (long) Math.floor(gx);
         long j = (long) Math.floor(gz);
-        double fx = smooth(gx - i);
-        double fz = smooth(gz - j);
-        double a = corner(i, j, seed);
-        double b = corner(i + 1, j, seed);
-        double c = corner(i, j + 1, seed);
-        double d = corner(i + 1, j + 1, seed);
+        return value(gx - i, gz - j, corner(i, j, seed), corner(i + 1, j, seed), corner(i, j + 1, seed),
+                corner(i + 1, j + 1, seed));
+    }
+
+    /** Between a lattice square's corners {@code a} (low x, low z) to {@code d} (high x, high z), at a place within it. */
+    private static double value(double withinX, double withinZ, double a, double b, double c, double d) {
+        double fx = smooth(withinX);
+        double fz = smooth(withinZ);
         return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fz;
     }
 

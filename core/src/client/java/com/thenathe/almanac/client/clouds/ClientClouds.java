@@ -21,8 +21,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Almanac's own clouds without LiteLights: vanilla's cloud layer, drawn by vanilla's own renderer with the player's
- * cloud setting (off, fast or fancy), but with cloud where the weather is (banks over the storms, thin scattered clumps
- * of fair-weather cloud elsewhere) in place of vanilla's one even pattern, and carried by the prevailing wind.
+ * cloud setting (off, fast or fancy), but with cloud where the weather is (vanilla-like clumps about twice vanilla's
+ * size in fair weather, closing into a whole deck over the storms) in place of vanilla's one even pattern, and carried
+ * by the prevailing wind. Under a storm vanilla's cloud colour darkens with the rain and thunder there.
  *
  * <p>Almanac only changes which of vanilla's cloud cells are filled and how the layer drifts
  * ({@code CloudRendererMixin}). A mod that draws clouds of its own in vanilla's place (LiteLights' clouds) stops

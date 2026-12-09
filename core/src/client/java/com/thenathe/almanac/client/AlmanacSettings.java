@@ -16,6 +16,7 @@ import com.thenathe.almanac.config.ServerConfig;
 import com.thenathe.almanac.network.SettingsPayloads;
 import com.thenathe.almanac.season.SubSeasonNames;
 import com.thenathe.layeredclouds.FairClouds;
+import com.thenathe.layeredclouds.LayeredChunks;
 import com.thenathe.layeredclouds.LayeredLevels;
 import com.thenathe.layeredclouds.SharedCloudSettings;
 import java.util.Arrays;
@@ -249,7 +250,8 @@ public final class AlmanacSettings {
                             () -> client.clouds.ordinal(), value -> client.clouds = CloudStyle.values()[value]))
                     .add(Setting.slider("cloud_levels", defaults.cloudLevels, 1, LayeredLevels.MOST_LEVELS, 1,
                             value -> Component.translatable("almanac.levels", value),
-                            () -> client.cloudLevels, value -> client.cloudLevels = value));
+                            () -> client.cloudLevels, value -> client.cloudLevels = value))
+                    .add(detailRow(defaults.cloudDetail, () -> client.cloudDetail, value -> client.cloudDetail = value));
             fairCloudRows(page, client::fairClouds, client::setFairClouds);
             return;
         }
@@ -262,10 +264,20 @@ public final class AlmanacSettings {
                         () -> Math.max(0, kinds.indexOf(owner.kind())), value -> owner.setKind(kinds.get(value))))
                 .add(Setting.slider("cloud_levels", LayeredLevels.MOST_LEVELS, 1, LayeredLevels.MOST_LEVELS, 1,
                         value -> Component.translatable("almanac.levels", value), owner::levels, owner::setLevels));
+        // A mod built before Layered Clouds 1.4.0 keeps no detail.
+        if (owner.keepsDetail()) {
+            page.add(detailRow(LayeredChunks.DEFAULT_DETAIL, owner::detail, owner::setDetail));
+        }
         // A mod built before Layered Clouds 1.1.0 has no density or size settings to show.
         if (owner.fairClouds() != null) {
             fairCloudRows(page, owner::fairClouds, owner::setFairClouds);
         }
+    }
+
+    /** The Layered clouds' detail: how far out their full-size boxes reach, in percent. */
+    private static Setting detailRow(int defaultDetail, IntSupplier detail, IntConsumer setDetail) {
+        return Setting.slider("cloud_detail", defaultDetail, LayeredChunks.LEAST_DETAIL, LayeredChunks.MOST_DETAIL, 25,
+                value -> Component.translatable("almanac.percent", value), detail, setDetail);
     }
 
     /**
@@ -274,7 +286,7 @@ public final class AlmanacSettings {
      * Clouds 1.3.0 has none.
      */
     private static void fairCloudRows(SettingsPage page, Supplier<FairClouds> fair, Consumer<FairClouds> setFair) {
-        FairClouds defaults = FairClouds.ONE_THREE_DEFAULTS;
+        FairClouds defaults = FairClouds.ONE_FOUR_DEFAULTS;
         IntFunction<Component> percent = value -> Component.translatable("almanac.percent", value);
         page.add(Setting.slider("cloud_density", defaults.density(), FairClouds.LEAST_DENSITY, FairClouds.MOST_DENSITY, 5, percent,
                         () -> fair.get().density(), value -> setFair.accept(fair.get().withDensity(value))))

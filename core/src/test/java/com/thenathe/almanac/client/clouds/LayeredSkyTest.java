@@ -67,4 +67,22 @@ class LayeredSkyTest {
         weather.sample(THUNDERSTORM.centreX(tick) + 8_000.0, THUNDERSTORM.centreZ(tick), sample);
         assertEquals(0.0f, sample.deck, "clear sky far from it");
     }
+
+    @Test
+    void theFogClosesInAsTheVeilGrowsAndNeverJumps() {
+        float far = 512.0f;
+        float inCloud = 48.0f;
+        assertEquals(far, LayeredSky.closeIn(far, inCloud, 0.0f), 1e-3f, "no veil, no change");
+        assertEquals(inCloud, LayeredSky.closeIn(far, inCloud, 1.0f), 1e-3f, "the whole veil, the sight inside a cloud");
+        // A quarter of the veil (at a cloud's face) already brings the fog within a few cloud widths, not near the far end.
+        assertTrue(LayeredSky.closeIn(far, inCloud, 0.25f) < 160.0f, "closed in at the face");
+        float before = far;
+        for (int step = 1; step <= 1_000; step++) {
+            float now = LayeredSky.closeIn(far, inCloud, step / 1_000.0f);
+            assertTrue(now <= before, "only closer as the veil grows");
+            assertTrue(before - now < 0.02f * far, "no jump between neighbouring veils: " + (before - now));
+            before = now;
+        }
+        assertEquals(20.0f, LayeredSky.closeIn(20.0f, inCloud, 0.6f), 0.0f, "a fog already nearer stays where it is");
+    }
 }

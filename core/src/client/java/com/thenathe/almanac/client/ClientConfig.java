@@ -9,6 +9,7 @@ import com.thenathe.almanac.client.settings.SettingsStyle;
 import com.thenathe.almanac.config.ServerConfig;
 import com.thenathe.almanac.config.SettingsFile;
 import com.thenathe.layeredclouds.FairClouds;
+import com.thenathe.layeredclouds.LayeredChunks;
 import com.thenathe.layeredclouds.LayeredLevels;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
@@ -44,9 +45,9 @@ public final class ClientConfig {
 
     /**
      * How Almanac draws the clouds (from 1.2.0): vanilla's one even layer, vanilla's layer grouped where the weather is
-     * (banks over the storms, thin scattered cloud elsewhere, carried by the wind), or the Layered clouds. Only while
-     * Almanac draws the clouds: with LiteLights installed, LiteLights draws every kind and its own settings decide,
-     * and this choice is kept as it is for when LiteLights is removed.
+     * (vanilla-like clumps twice vanilla's size, closing into a deck over the storms, carried by the wind), or the
+     * Layered clouds. Only while Almanac draws the clouds: with LiteLights installed, LiteLights draws every kind and its
+     * own settings decide, and this choice is kept as it is for when LiteLights is removed.
      */
     public CloudStyle clouds = CloudStyle.GROUPED;
     /** How many levels of sky the Layered clouds show, 1 to 4 (from 1.2.0). */
@@ -55,15 +56,21 @@ public final class ClientConfig {
      * The Layered clouds' ordinary, fair-weather clouds (after 1.2.0), in whole percent, as Layered Clouds'
      * {@link FairClouds} has them: how much of the sky they cover, whether that is shared out over the levels shown,
      * how large the largest grow, how much sizes vary, how much of the low level is tall clouds and (after 1.2.1) how
-     * often the sky opens into clear patches. Read with Layered Clouds 1.3.0's meaning, so a file saved at 1.2.1's
-     * defaults gets 1.3.0's larger largest clouds as it stands; a file without Clear patches takes its default.
+     * often the sky opens into clear patches. Read with Layered Clouds 1.4.0's meaning (1.3.0's sizes, drawn with
+     * rounded shapes), so a file saved at 1.2.1's defaults gets the larger largest clouds and the rounded shapes as it
+     * stands, and Layered Clouds 1.0.0's sizes still give its sky exactly; a file without Clear patches takes its default.
      */
-    public int cloudDensity = FairClouds.ONE_THREE_DEFAULTS.density();
-    public boolean shareCloudDensity = FairClouds.ONE_THREE_DEFAULTS.shareDensity();
-    public int largestClouds = FairClouds.ONE_THREE_DEFAULTS.largest();
-    public int cloudSizeVariation = FairClouds.ONE_THREE_DEFAULTS.variation();
-    public int tallClouds = FairClouds.ONE_THREE_DEFAULTS.tall();
-    public int clearPatches = FairClouds.ONE_THREE_DEFAULTS.clearPatches();
+    public int cloudDensity = FairClouds.ONE_FOUR_DEFAULTS.density();
+    public boolean shareCloudDensity = FairClouds.ONE_FOUR_DEFAULTS.shareDensity();
+    public int largestClouds = FairClouds.ONE_FOUR_DEFAULTS.largest();
+    public int cloudSizeVariation = FairClouds.ONE_FOUR_DEFAULTS.variation();
+    public int tallClouds = FairClouds.ONE_FOUR_DEFAULTS.tall();
+    public int clearPatches = FairClouds.ONE_FOUR_DEFAULTS.clearPatches();
+    /**
+     * How far out the Layered clouds keep their full-size boxes, in percent (after 1.2.2; Layered Clouds 1.4.0's
+     * detail): a file without it draws as every earlier version did.
+     */
+    public int cloudDetail = LayeredChunks.DEFAULT_DETAIL;
 
     public static ClientConfig get() {
         if (current == null) {
@@ -74,7 +81,8 @@ public final class ClientConfig {
 
     /** The Layered clouds' fair-weather settings as this file has them. */
     public FairClouds fairClouds() {
-        return new FairClouds(cloudDensity, shareCloudDensity, largestClouds, cloudSizeVariation, tallClouds, clearPatches);
+        return new FairClouds(cloudDensity, shareCloudDensity, largestClouds, cloudSizeVariation, tallClouds, clearPatches)
+            .withShapes(FairClouds.Shapes.ONE_FOUR);
     }
 
     /** Takes fair-weather settings; Clear patches only from settings that keep one. */
@@ -129,6 +137,7 @@ public final class ClientConfig {
         }
         redrawSectionsPerTick = Math.clamp(redrawSectionsPerTick, MIN_REDRAW_SECTIONS, MAX_REDRAW_SECTIONS);
         cloudLevels = Math.clamp(cloudLevels, 1, LayeredLevels.MOST_LEVELS);
+        cloudDetail = Math.clamp(cloudDetail, LayeredChunks.LEAST_DETAIL, LayeredChunks.MOST_DETAIL);
         // Through FairClouds, which puts each in its range.
         setFairClouds(fairClouds());
         version = defaults.version;
